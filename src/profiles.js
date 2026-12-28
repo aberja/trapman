@@ -1,0 +1,53 @@
+// What the invented company does. The first profile is the default and must not
+// change: running mazes are made of its words.
+const FREIGHT = {
+  headline: 'Freight across the Baltic and beyond', intro: 'Road, rail and short-sea transport for 1,900 shippers in 14 countries.',
+  services: ['Customs clearance', 'Groupage', 'Temperature controlled', 'Warehousing'],
+  teams: ['Customs', 'Fleet', 'Billing', 'Platform', 'Warehouse', 'Data', 'Support', 'Integrations'],
+  systems: ['billing', 'customs', 'fleet', 'routing', 'warehouse', 'invoicing', 'tracking', 'ledger', 'manifest', 'partner', 'pricing', 'dispatch'],
+  themes: {}, apps: ['driver-app', 'edi-client', 'terminal-fw', 'updater'],
+  lookup: { path: '/tracking', title: 'Tracking', file: 'tracking' }, ref: 'TW', item: 'shipment', type: 'Shipment', api: 'Book and track shipments from your own systems.',
+  record: (w, label, id) => ({
+    status: w.pick(['booked', 'in_transit', 'customs_hold', 'delivered'], label, 'st', id), origin: w.city(label, 'from', id), destination: w.city(label, 'to', id), weight_kg: 80 + w.int(23000, label, 'kg', id),
+  }),
+  line: (r) => `${r.origin} to ${r.destination}`, columns: ['origin', 'destination'],
+  news: ['New departures from', 'Revised cut-off times in', 'Terminal works in', 'Customs changes for'], newsEnd: 'Bookings already made are not affected.',
+  papers: ['Invoice', 'Waybill', 'Customs declaration', 'Packing list'], paper: (city, n, ref) => `${city} terminal, ${n} colli, shipment ${ref}.`,
+  sites: ['terminal', 'office', 'warehouse', 'data centre'], managers: 'terminal-managers',
+  people: 'Contracts of the terminal managers', peopleStory: 'the contracts for the terminal managers are signed.',
+  daily: { words: ['meeting', 'lunch', 'holiday', 'truck'], subject: ['Cut-off times next week', 'Forklift inspection', 'Parking during the works'] },
+  dailyStory: (town, who, sys) => [`the cut-off in ${town} moves to 16:30 from next week. Trucks that arrive later go out the next morning. Please tell the drivers, last time only half of them knew.`, `the inspection of the forklifts is on Tuesday. Two of them in ${town} have no papers. ${who} is looking for them in the archive of ${sys}.`],
+  accounts: ['operations', 'payroll', 'customs deposit', 'treasury'], payees: ['Haulage', 'Shipping', 'Terminals', 'Customs Services'],
+  client: 'shipper', clients: ['Foods', 'Steel', 'Pharma', 'Paper'], buyers: ['Trading', 'Logistics', 'Industries', 'Retail'], billed: ['Trading', 'Foods', 'Steel', 'Retail', 'Paper'],
+  invoice: (a, b) => `Freight ${a} to ${b}`, register: 'New accounts are opened by your freight agent.',
+};
+
+// Promises nothing to a real person who comes by: closed to new customers.
+const PAYMENTS = {
+  headline: 'Crypto payments for online merchants', intro: 'Stablecoin and Bitcoin checkout with settlement in euro. Closed pilot: no new merchants, sign-ups or deposits at present.',
+  services: ['Checkout', 'Payouts', 'Treasury wallets', 'Settlement in euro'],
+  teams: ['Treasury', 'Settlement', 'Billing', 'Platform', 'Risk', 'Data', 'Support', 'Integrations'],
+  systems: ['billing', 'settlement', 'checkout', 'routing', 'payout', 'invoicing', 'webhook', 'ledger', 'liquidity', 'merchant', 'pricing', 'screening'],
+  themes: {
+    cards: { tease: ['The card vault for the settlement run', 'Stored cards of the merchant accounts'] },
+    customers: { words: ['crm', 'contracts', 'merchants', 'leads'], tease: ['The full merchant export', 'Contract rates of the ten largest merchants'] },
+  },
+  apps: ['merchant-app', 'checkout-sdk', 'signer-fw', 'updater'],
+  lookup: { path: '/lookup', title: 'Payment status', file: 'lookup' }, ref: 'PX', item: 'transfer', type: 'Transfer', api: 'Create and follow transfers from your own systems.',
+  record: (w, label, id) => {
+    const asset = w.pick(['USDC', 'USDT', 'BTC', 'ETH', 'EURC'], label, 'as', id);
+    return { status: w.pick(['pending', 'confirming', 'under_review', 'settled'], label, 'st', id), asset, amount: (asset === 'BTC' ? w.int(90000, label, 'am', id) / 10000 : asset === 'ETH' ? w.int(90000, label, 'am', id) / 1000 : 20 + w.int(9e6, label, 'am', id) / 100), confirmations: w.int(40, label, 'cf', id) };
+  },
+  line: (r) => `${r.amount} ${r.asset}`, columns: ['asset', 'amount'],
+  news: ['Settlement hours for', 'New payout route in', 'Planned maintenance in', 'Changed fees for'], newsEnd: 'Payments already confirmed are not affected.',
+  papers: ['Invoice', 'Settlement report', 'Fee statement', 'Refund note'], paper: (city, n, ref) => `Desk ${city}, ${n} payments, transfer ${ref}.`,
+  sites: ['desk', 'office', 'signing room', 'data centre'], managers: 'desk-managers',
+  people: 'Contracts of the desk managers', peopleStory: 'the contracts for the desk managers are signed.',
+  daily: { words: ['meeting', 'lunch', 'holiday', 'fees'], subject: ['Settlement hours next week', 'Signing room inspection', 'Parking during the works'] },
+  dailyStory: (town, who, sys) => [`the settlement run for ${town} moves to 16:30 from next week. Payments that confirm later go out the next morning. Please tell the merchants, last time only half of them knew.`, `the inspection of the signing room is on Tuesday. Two of the devices in ${town} have no papers. ${who} is looking for them in the archive of ${sys}.`],
+  accounts: ['operations', 'payroll', 'merchant float', 'treasury'], payees: ['Games', 'Hosting', 'Travel', 'Marketplace'],
+  client: 'merchant', clients: ['Games', 'Hosting', 'Travel', 'Tickets'], buyers: ['Trading', 'Digital', 'Industries', 'Retail'], billed: ['Games', 'Hosting', 'Travel', 'Retail', 'Tickets'],
+  invoice: (a, b) => `Processing fees, desks ${a} and ${b}`, register: 'New accounts are closed during the pilot.',
+};
+
+export const PROFILES = { freight: FREIGHT, payments: PAYMENTS };

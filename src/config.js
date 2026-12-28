@@ -1,0 +1,56 @@
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { PROFILES } from './profiles.js';
+
+function number(env, key, def, min, max) {
+  if (env[key] === undefined || env[key] === '') return def;
+  const n = Number(env[key]);
+  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`${key} must be a number from ${min} to ${max}`);
+  return n;
+}
+
+export function loadConfig(env = process.env) {
+  const dataDir = env.TRAP_DATA_DIR || 'data';
+  const port = number(env, 'TRAP_PORT', 8088, 0, 65535);
+  const domain = (env.TRAP_DOMAIN || 'tarnwick.localhost').toLowerCase();
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(domain)) throw new Error('TRAP_DOMAIN must be a domain name');
+  const scheme = env.TRAP_SCHEME || 'http';
+  if (!['http', 'https'].includes(scheme)) throw new Error('TRAP_SCHEME must be http or https');
+  const epoch = env.TRAP_EPOCH || '2026-12-20';
+  if (Number.isNaN(Date.parse(epoch))) throw new Error('TRAP_EPOCH must be a date');
+  const company = env.TRAP_COMPANY || 'Tarnwick Freight', tokenPrefix = env.TRAP_TOKEN_PREFIX || 'twk';
+  if (company.length > 60) throw new Error('TRAP_COMPANY must have at most 60 characters');
+  if (!/^[a-z]{2,8}$/.test(tokenPrefix) || ['shr', 'ctk'].includes(tokenPrefix)) throw new Error('TRAP_TOKEN_PREFIX must be 2 to 8 lower-case letters, not shr or ctk');
+  const profile = env.TRAP_PROFILE || 'freight', portal = env.TRAP_PORTAL || '';
+  if (!Object.hasOwn(PROFILES, profile)) throw new Error(`TRAP_PROFILE must be one of ${Object.keys(PROFILES).join(', ')}`);
+  if (portal && !['app', 'portal', 'my', 'dashboard', 'www'].includes(portal)) throw new Error('TRAP_PORTAL must be app, portal, my, dashboard or www');
+  return {
+    company, tokenPrefix, profile, portal,
+    dataDir, port, domain, scheme, epoch,
+    host: env.TRAP_HOST || '127.0.0.1',
+    publicPort: number(env, 'TRAP_PUBLIC_PORT', port, 0, 65535),
+    dashHost: env.DASH_HOST || '127.0.0.1', dashPort: number(env, 'DASH_PORT', 9091, 0, 65535),
+    trustProxy: env.TRAP_TRUST_PROXY === '1',
+    allow: new Set((env.TRAP_ALLOW || '').split(',').map((s) => s.trim()).filter(Boolean)),
+    rate: number(env, 'TRAP_RATE', 25, 0.1, 10000), burst: number(env, 'TRAP_BURST', 80, 1, 100000),
+    maxActive: number(env, 'TRAP_MAX_ACTIVE', 300, 1, 10000), delayMs: number(env, 'TRAP_DELAY_MS', 250, 0, 5000),
+    maxLogBytes: number(env, 'TRAP_MAX_LOG_MB', 200, 1, 10000) * 1024 * 1024,
+    // Off by default: the full record holds personal data of whoever sends it.
+    capture: env.TRAP_CAPTURE === '1', maxCaptureBytes: number(env, 'TRAP_MAX_CAPTURE_MB', 2000, 1, 100000) * 1024 * 1024,
+    adapt: env.TRAP_ADAPT === '1', compact: env.TRAP_COMPACT === '1', firewall: env.TRAP_FIREWALL === '1',
+    asnFile: env.TRAP_ASN_FILE || join(dataDir, 'ip2asn-combined.tsv.gz'),
+    secret: env.TRAP_SECRET || null,
+  };
+}
+
+// The secret defines the maze: with another one every host and token changes.
+export function loadSecret(cfg) {
+  if (cfg.secret) return cfg.secret;
+  mkdirSync(cfg.dataDir, { recursive: true });
+  const file = join(cfg.dataDir, 'secret');
+  try { writeFileSync(file, randomBytes(32).toString('hex'), { flag: 'wx', mode: 0o600 }); } catch (e) { if (e.code !== 'EEXIST') throw e; }
+  const secret = readFileSync(file, 'utf8').trim();
+  if (secret.length < 32) throw new Error(`${file} is empty or too short`);
+  return secret;
+}

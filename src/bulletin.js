@@ -1,0 +1,25 @@
+// What stands under a headline of the website (TRAP_COMPACT=1), by how the headline
+// begins. {town}, {date} and {other} are filled in.
+const TEXTS = {
+  'Settlement hours for': ['From {date} the settlement run for {town} starts at 15:30. What is confirmed later follows on the next working day.', 'Settlements for {town} are now booked twice a day, at 11:00 and 16:00. This begins on {date}.', 'On {date} there is one run for {town} only, at noon. The day after it is as usual.'],
+  'New payout route in': ['Payouts to {town} go through a second bank from {date}. In our tests they arrived on the same day.', 'We have a new route for payouts in {town}. It is used from {date} on and nothing has to be changed on your side.'],
+  'Planned maintenance in': ['The systems in {town} are updated in the night of {date}, between 01:00 and 03:00 UTC. The checkout keeps working, reports may be late.', 'Our site in {town} gets new power supplies on {date}. {other} takes over for that day.', 'On {date} we replace network equipment in {town}. Short interruptions of the partner interface are possible.'],
+  'Changed fees for': ['The fee for payouts to {town} changes on {date}. The new list is sent to every merchant concerned.', 'From {date} there is no monthly minimum for {town} any more. The fee for each payment stays the same.'],
+  'New departures from': ['From {date} there is a second departure from {town} on Tuesdays and Fridays.', '{town} is connected with {other} three times a week from {date} on.'],
+  'Revised cut-off times in': ['Goods for the evening departure from {town} have to be there by 15:00 from {date} on.', 'The cut-off in {town} moves to 17:30 on {date}, for groupage only.'],
+  'Terminal works in': ['Gate 2 of the terminal in {town} is closed from {date}. Please use the entrance on the east side.', 'The yard in {town} gets a new surface. The works begin on {date} and take about two weeks.'],
+  'Customs changes for': ['For goods through {town} the new declaration is needed from {date} on. The old one is not accepted any more.', 'The customs office in {town} has new opening hours from {date}: 07:00 to 19:00.'],
+  'New contact for': ['{who} looks after our partners in {town} from {date}. The telephone number stays the same.', 'Questions from {town} are answered by the team in {other} from {date} on.'],
+  'Holiday times in': ['The desk in {town} is closed on {date}. Urgent cases are taken by {other}.', 'Between {date} and the end of that week support in {town} is there from 10:00 to 14:00.'],
+  'Longer hours for support in': ['Support in {town} can be reached until 20:00 from {date}, on Saturdays until 13:00.', 'As many of you asked for it: from {date} support in {town} starts at 07:00.'],
+  'Statements move online for': ['From {date} partners in {town} find their statements in the portal. Paper is sent for three more months.', 'The statements for {town} are no longer sent by post from {date} on. Older ones can be ordered from support.'],
+  'New team in': ['Six colleagues start in {town} on {date}. They work on the interface for partners.', '{who} builds up a small team in {town} from {date}, together with the colleagues in {other}.'],
+  'Office moves in': ['Our office in {town} moves two streets further on {date}. It cannot be reached by telephone on that day.', 'We leave the old building in {town}. From {date} letters go to the address on your last invoice.'],
+  'Interruption resolved in': ['On the morning before this post the interface in {town} did not answer for 40 minutes. The cause was a certificate that had run out. No data was lost.', 'Reports for {town} were delayed since the night. Everything has been sent again. We check until {date} whether anything is missing.', 'A faulty line cut {town} off for about two hours. {other} took over after some minutes.'],
+  'Test payments from': ['Until {date} we send small test payments from {town}. They are marked as a test and are not charged.', 'Partners in {town} can try out the new interface with test payments until {date}.'],
+  'Thank you to our partners in': ['More than thirty partners came to our afternoon in {town}. The slides can be had from support until {date}.', 'You answered 212 questions about our service in {town}. We begin with the first changes on {date}.'],
+};
+export function bulletin(pick, title, v, ...key) {
+  const start = Object.keys(TEXTS).find((t) => title.startsWith(`${t} `));
+  return pick(TEXTS[start] ?? TEXTS['New contact for'], 'bulletin', ...key).replace(/\{(\w+)\}/g, (_, k) => v[k]);
+}
