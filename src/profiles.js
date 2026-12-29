@@ -11,6 +11,8 @@ const FREIGHT = {
     status: w.pick(['booked', 'in_transit', 'customs_hold', 'delivered'], label, 'st', id), origin: w.city(label, 'from', id), destination: w.city(label, 'to', id), weight_kg: 80 + w.int(23000, label, 'kg', id),
   }),
   line: (r) => `${r.origin} to ${r.destination}`, columns: ['origin', 'destination'],
+  // With TRAP_COMPACT=1 the status follows the age: at least and at most so many hours in each step.
+  course: { steps: [['booked', 3, 40], ['in_transit', 10, 130]], held: ['customs_hold', 4, 90], end: 'delivered' },
   news: ['New departures from', 'Revised cut-off times in', 'Terminal works in', 'Customs changes for'], newsEnd: 'Bookings already made are not affected.',
   papers: ['Invoice', 'Waybill', 'Customs declaration', 'Packing list'], paper: (city, n, ref) => `${city} terminal, ${n} colli, shipment ${ref}.`,
   sites: ['terminal', 'office', 'warehouse', 'data centre'], managers: 'terminal-managers',

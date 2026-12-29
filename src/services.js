@@ -138,6 +138,16 @@ export function makeServices(world, adapt = null) {
   // What was sent long ago has arrived, and a payment is confirmed step by step.
   function course(r, label, id, ctx) {
     const sent = Date.parse(shipAt(label)(firstOf(label) - 1 - id)), now = ctx.asOf ?? Math.max(ctx.now ?? world.epoch, world.epoch), stamp = (t) => ({ updated_at: new Date(Math.floor(t / 1000) * 1000).toISOString().replace('.000', '') });
+    if (profile.course) {
+      const { steps, held, end } = profile.course;
+      let at = sent;
+      for (const [status, least, most] of chance(0.06, label, 'held', id) ? [...steps, held] : steps) {
+        const next = at + (least * 3600 + int((most - least) * 3600, label, 'step', status, id)) * 1000;
+        if (now < next) return { ...r, status, ...stamp(at) };
+        at = next;
+      }
+      return { ...r, status: end, ...stamp(at) };
+    }
     if (!('confirmations' in r)) return { ...r, ...stamp(sent) };
     const asset = V.asset(label, id);
     r = { ...r, asset, amount: V.payment(asset, V.PAID, label, id) };

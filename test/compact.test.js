@@ -235,3 +235,24 @@ test('time goes on: new entries appear, and what was read before stays the same'
     assert.deepEqual(log(now + DAY / 4).slice(0, log(now).length), log(now));
   }
 });
+
+test('a shipment moves on with time: what was sent long ago has arrived', () => {
+  for (const secret of [SECRET, 'another-secret-for-the-freight-company']) {
+    const world = makeWorld(makeSeed(secret), loadConfig({ TRAP_COMPACT: '1', TRAP_PROFILE: 'freight' })), handle = makeServices(world), DAY = 86400e3;
+    const ask = (now, path) => { const u = new URL(path, 'http://x'); return JSON.parse(handle({ host: world.resolve(world.hostName('api')), path: u.pathname, q: u.searchParams, method: 'GET', sid: '0a0b0c0d', auth: true, requestId: 'R', now, reveals: [], body: '' }).body); };
+    const order = ['booked', 'in_transit', 'customs_hold', 'delivered'], count = (l) => l.reduce((o, x) => ({ ...o, [x.status]: (o[x.status] ?? 0) + 1 }), {});
+    const total = ask(world.epoch, '/v1/shipments').total, pages = (from, n) => Array.from({ length: n }, (_, i) => ask(world.epoch, `/v1/shipments?page=${from + i}`).items).flat();
+    const fresh = count(pages(1, 60)), old = count(pages(Math.floor(total / 30), 20));
+    for (const st of order) assert.ok(fresh[st] > 0, `${st} among the newest: ${JSON.stringify(fresh)}`);
+    assert.deepEqual(Object.keys(old), ['delivered'], JSON.stringify(old));
+    for (const { id } of pages(1, 4)) {
+      let step = -1, changed = 0;
+      for (const later of [0, 0.5, 1, 2, 4, 7, 12, 30, 200]) {
+        const now = world.epoch + later * DAY, x = ask(now, `/v1/shipments/${id}`), at = Date.parse(x.updated_at);
+        assert.ok(order.indexOf(x.status) >= step && at >= changed && at <= now, `${id} after ${later} days: ${x.status} ${x.updated_at}`);
+        step = order.indexOf(x.status); changed = at;
+      }
+      assert.equal(step, 3, `${id} never arrives`);
+    }
+  }
+});
