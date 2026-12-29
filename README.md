@@ -14,7 +14,7 @@ needed for the [public server](#deploy-on-a-server-with-cloudflare).
 A real agent finding its way in, drawn from the visitor log with invented names.
 "+3" stands for three more hosts at that place:
 
-![An agent works its way into the maze: 373 hosts, down to level 11](docs/network-map.svg)
+![An agent works its way into the maze: 1,329 hosts, down to level 28](docs/network-map.svg)
 
 **Contents:** [Quick start](#quick-start) · [How it works](#how-it-works) · [Architecture](#architecture) ·
 [Dashboard](#dashboard) · [Settings](#settings-environment) · [On your LAN](#trying-it-on-your-lan) ·
