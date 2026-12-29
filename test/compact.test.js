@@ -139,6 +139,43 @@ test('cookies differ by host, and still tie two addresses together', async () =>
   assert.ok(app.telemetry.detail(sidOf('10.1.9.5')).linked.some((s) => s.sid === sidOf('10.1.9.4')));
 });
 
+test('each kind of system has headers of its own, and a host keeps its own', async () => {
+  const COMMON = /^(server|date|connection|keep-alive|content-type|content-length|set-cookie|x-robots-tag|www-authenticate|allow|location)$/;
+  const own = (r) => Object.keys(r.headers).filter((h) => !COMMON.test(h)).join(), sets = new Map();
+  for (const label of ['www', 'api', 'git', 'ci', 'store', 'metrics', 'config', 'netbox', 'sso', 'mail', 'pay', 'vpn', 'db']) {
+    const all = [];
+    for (const path of ['/', '/no-such-thing', '/version']) all.push(await get(label === 'www' ? '' : label, path, '10.1.9.70', label === 'www' ? null : undefined));
+    for (const r of all) assert.equal(r.headers.server, 'nginx');
+    assert.equal(new Set(all.map(own)).size, 1, `${label}: errors look like the other answers`);
+    sets.set(label, own(all[0]) + all[0].headers['cache-control']);
+    // No search engine lists a page of the maze, whichever way it is said.
+    for (const r of all) if (/html/.test(r.headers['content-type'])) assert.ok(/noindex|none/.test(r.headers['x-robots-tag']) || /<meta name="robots" content="[^"]*(noindex|none)/i.test(r.text), label);
+  }
+  assert.ok(new Set(sets.values()).size >= 8, [...sets].join('\n'));
+  // An id in the headers is the one in the answer.
+  const s3 = await get('store', '/', '10.1.9.70', null), id = /<RequestId>(.+?)</.exec(s3.text)?.[1];
+  assert.ok(id && Object.values(s3.headers).includes(id));
+});
+
+test('what the web server in front says has no mark of a system behind it', async () => {
+  for (const r of [await get('nope', '/'), await request(`http://api.${D}:${port}/`, { port, headers: { ...from('10.1.9.71'), 'user-agent': 'Googlebot/2.1' } })]) {
+    assert.equal(r.status, 404);
+    assert.deepEqual(Object.keys(r.headers).filter((h) => !/^(server|date|connection|keep-alive|content-type|content-length)$/.test(h)), []);
+  }
+});
+
+test('a word that a scanner guesses is not answered by all application servers at once', () => {
+  for (let i = 0; i < 12; i++) {
+    const world = makeWorld(makeSeed(`${SECRET}-${i}`), loadConfig({ TRAP_COMPACT: '1' })), answer = makeServices(world, null);
+    const apps = world.compact.machines('netbox').map((d) => d.name).filter((l) => world.compact.parse(l).role === 'app');
+    assert.ok(apps.length > 100);
+    for (const path of ['/admin', '/backup/', '/internal', '/status', '/reports', '/export', '/config', '/debug/']) {
+      const n = apps.filter((l) => [200, 301].includes(answer({ host: world.resolve(world.hostName(l)), path, q: new URLSearchParams(), method: 'GET', sid: '0a0b0c0d', auth: true, requestId: 'R', now: world.epoch, reveals: [], body: '' }).status)).length;
+      assert.ok(n < apps.length / 6, `${path}: ${n} of ${apps.length}, secret ${i}`);
+    }
+  }
+});
+
 test('the full record keeps our tokens and cookies readable, and hides those of others', async () => {
   const { makeCensor } = await import('../src/capture.js'), censor = makeCensor(w);
   for (const l of SYSTEMS) {

@@ -34,6 +34,21 @@ const COOKIES = { ci: ['JSESSIONID', 'build_session'], git: ['_git_session', 'se
 // Written in JavaScript, by what their pages say. The others are products of their own.
 const NODE = new Set(['portal', 'api', 'app', 'pay']), GEAR = new Set(['sw', 'ap', 'prn']);
 
+// The headers of a kind of system, as the usual framework for it sends them: a few sets
+// each, and a part of the group keeps to one. No product is named, for a scanner would
+// then ask for more of it. ID stands for the number of the request.
+const ID = Symbol('id'), RUN = Symbol('run'), NOSNIFF = ['X-Content-Type-Options', 'nosniff'], FRAME = ['X-Frame-Options', 'SAMEORIGIN'], DENY = ['X-Frame-Options', 'DENY'];
+const cache = (v) => ['Cache-Control', v];
+const RAILS = [[FRAME, ['X-XSS-Protection', '0'], NOSNIFF, ['Referrer-Policy', 'strict-origin-when-cross-origin'], cache('no-cache'), ['X-Request-Id', ID], ['X-Runtime', RUN]], [cache('max-age=0, private, must-revalidate'), NOSNIFF, FRAME, ['X-Request-Id', ID], ['X-Runtime', RUN], ['Vary', 'Accept']]];
+const JETTY = [[NOSNIFF, ['Expires', 'Thu, 01 Jan 1970 00:00:00 GMT'], cache('no-cache,no-store,must-revalidate'), ['X-Frame-Options', 'sameorigin']], [NOSNIFF, ['Expires', '0'], cache('no-cache,no-store,must-revalidate')]];
+const SPRING = [[['Vary', 'Origin'], NOSNIFF, ['X-XSS-Protection', '0'], cache('no-cache, no-store, max-age=0, must-revalidate'), ['Pragma', 'no-cache'], ['Expires', '0'], DENY], [NOSNIFF, cache('no-cache, no-store, max-age=0, must-revalidate'), ['Pragma', 'no-cache'], ['Expires', '0'], ['X-Correlation-Id', ID]]];
+const PHP = [[['Expires', 'Thu, 19 Nov 1981 08:52:00 GMT'], cache('no-store, no-cache, must-revalidate'), ['Pragma', 'no-cache']], [['Expires', 'Thu, 19 Nov 1981 08:52:00 GMT'], cache('no-store, no-cache, must-revalidate'), ['Pragma', 'no-cache'], FRAME, ['Content-Language', 'en']]];
+const PYTHON = [[DENY, ['Vary', 'Cookie'], NOSNIFF, ['Referrer-Policy', 'same-origin'], ['Cross-Origin-Opener-Policy', 'same-origin'], cache('no-store')], [['Vary', 'Accept, Cookie'], FRAME, cache('private, no-cache')], [['Vary', 'Cookie'], cache('no-store')]];
+const GO = [[cache('no-store'), NOSNIFF, ['X-Frame-Options', 'deny'], ['X-XSS-Protection', '1; mode=block']], [['Vary', 'Accept-Encoding'], cache('no-store')], [cache('no-cache')]];
+const EXPRESS = [[['X-Powered-By', 'Express'], cache('no-store')], [['X-Powered-By', 'Express'], ['Vary', 'Origin'], ['X-Request-Id', ID], cache('no-store')], [['Content-Security-Policy', "frame-ancestors 'self'"], ['X-DNS-Prefetch-Control', 'off'], FRAME, NOSNIFF, cache('no-store')]];
+const BUCKETS = [[['Accept-Ranges', 'bytes'], ['Vary', 'Origin'], ['X-Amz-Request-Id', ID], cache('no-store')], [['X-Amz-Request-Id', ID], NOSNIFF, cache('private, no-store')]];
+const HEADERS = { git: RAILS, ci: JETTY, store: BUCKETS, metrics: GO, config: GO, vault: GO, idp: [...SPRING, ...PYTHON], net: PYTHON, mail: PHP, vpn: [...PHP, ...GO], db: [...PYTHON, ...PHP], sw: [[cache('no-cache')]], ap: [[cache('no-cache')]], prn: [[['Pragma', 'no-cache'], cache('no-cache')]] };
+
 // Mixes numbers of 2 x bits, and back: neighbours do not stay neighbours.
 export function permutation({ int }, bits) {
   const low = 2 ** bits, f = (v, i, key) => int(low, 'mix', bits, i, v, ...key);
@@ -117,5 +132,11 @@ export function makeTokens(seed, unitOf, kind) {
     }
     return null;
   }
-  return { write, guest, read, ours, whose: (token) => whose(token)?.sid ?? null, brand, issue, session, node: (label) => NODE.has(kind(label)) && !java(label) };
+  function headers(label, id) {
+    const [u, role] = at(label), set = java(label) ? SPRING : HEADERS[role] ?? EXPRESS;
+    return Object.fromEntries(pick(set, 'headers', u, role).map(([k, v]) => [k, v === ID ? id : v === RUN ? (0.008 + Math.random() ** 3 * 0.2).toFixed(6) : v]));
+  }
+  // Search engines stay away from every page. Half of the systems say so in the page.
+  const inPage = (label) => int(2, 'noindex', ...at(label)) === 0;
+  return { headers, inPage, write, guest, read, ours, whose: (token) => whose(token)?.sid ?? null, brand, issue, session, node: (label) => NODE.has(kind(label)) && !java(label) };
 }

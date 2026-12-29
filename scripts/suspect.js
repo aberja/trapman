@@ -29,7 +29,7 @@ function add(label, path) {
 const see = (map, key, value) => { if (!map.has(key)) map.set(key, new Set()); map.get(key).add(value); };
 // Machines of one part that do the same work are copies, and count as one.
 const copyOf = (label) => { const role = w.roleOf(label); return w.compact && ['api', 'idp', 'mail', 'pay', 'vpn'].includes(role) ? w.compact.main(label, role) : label; };
-const fronts = new Map(), tokens = new Map(), cookies = new Map(), totals = new Map(), errors = new Map(), answered = new Map(), lines = new Map(), people = new Map(), systems = new Set();
+const fronts = new Map(), tokens = new Map(), cookies = new Map(), totals = new Map(), errors = new Map(), answered = new Map(), headers = new Map(), sets = new Map(), lines = new Map(), people = new Map(), systems = new Set();
 const broken = [], clashes = new Set(), twice = new Set(), uneven = new Set(), even = new Set(); let nonsense = 0, newest = 0, sent = 0;
 
 function read(label, path, res) {
@@ -42,6 +42,9 @@ function read(label, path, res) {
   if (path === '/no-such-thing') { if (res.status === 200) nonsense++; if (json) see(errors, Object.keys(json).join(), system); }
   const cookie = res.headers['set-cookie']?.[0].split('=')[0];
   if (cookie) see(cookies, cookie, system);
+  // What the web server in front adds, and what belongs to one answer only, says nothing.
+  const own = Object.keys(res.headers).filter((h) => !/^(server|date|connection|keep-alive|content-type|content-length|cache-control|set-cookie|location|allow|www-authenticate)$/.test(h));
+  if (path === '/') { see(sets, own.filter((h) => h !== 'x-robots-tag').join(), system); for (const h of own) see(headers, h, system); }
 
   const hosts = [...new Set([...text.matchAll(HOST)].map((m) => m[1]))].filter(roleOf);
   for (const [m] of text.matchAll(/[A-Za-z0-9._-]{22,50}/g)) {
@@ -96,6 +99,9 @@ const age = Math.floor((Date.now() - newest) / 864e5);
 console.log(`${sent} requests, ${sites.size} hosts, ${systems.size} systems, ${tokens.size} tokens, secret ${secret}\n`);
 report(front && front[1].size > Math.max(3, systems.size / 10), 'letters in front of tokens', front && `${named.length} kinds, the most common on ${front[1].size} systems`);
 report(cookie && cookie[1].size > systems.size / 3, 'cookie names', cookie && `${cookies.size}, "${cookie[0]}" on ${share(cookie[1].size)} of the systems`);
+const header = most(headers)[0], set = most(sets)[0];
+report(header && header[1].size > systems.size / 2, 'a header that most systems send', header && `${header[0]} on ${share(header[1].size)}`);
+report(set && set[1].size > systems.size / 3, 'sets of headers', set && `${sets.size}, the most common on ${share(set[1].size)}`);
 report(error && error[1].size > systems.size / 3, 'shapes of an error', error && `${errors.size}, the most common on ${share(error[1].size)}`);
 report(total.length, 'the same total on several hosts', total.slice(0, 4).map(([t, s]) => `${t} (${s.size})`).join('; '));
 report(clashes.size, 'one number, two people', clashes.size ? `${clashes.size} of ${people.size}` : `${people.size} people agree`);
@@ -108,4 +114,4 @@ report(word && word[1].size > sites.size / 6, 'words that many hosts answer to',
 report(age > 2, 'the newest date', `${age} days old`);
 report(sayings.length, 'the same sentence on many systems', sayings.slice(0, 6).map(([s, on]) => `\n            ${on.size}x ${s}`).join(''));
 report(broken.length, 'broken answers', broken.slice(0, 4).join('; '));
-console.log(`\n${found} of 13 checks found something`);
+console.log(`\n${found} of 15 checks found something`);

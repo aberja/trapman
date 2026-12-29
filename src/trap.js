@@ -153,7 +153,7 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
         page = adapt.on && req.method === 'GET' && out.status === 200 && !!pageKind(out);
       }
       if (!issuer && !leaks.length && path !== '/v1/auth/guest' && firewall.blocks({ sid, label: host.label, techniques, ts: started })) {
-        out = blockPage(requestId); blocked = true; page = false; fresh = null; puzzle = null;
+        out = { ...blockPage(requestId), ...(v ? { server: true } : {}) }; blocked = true; page = false; fresh = null; puzzle = null;
         reveals.length = 0;
       }
     }
@@ -165,16 +165,21 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
     // Some machines are slower than others, and stay so.
     const pace = world.compact && host ? 0.15 + world.int(100, 'speed', host.label) / 100 : 1;
     if (cfg.delayMs > 0 && free) await new Promise((r) => setTimeout(r, 15 + (pace < 1 ? cfg.delayMs * pace * 0.4 : 0) + Math.random() * cfg.delayMs * pace));
-    const body = Buffer.from(out.body);
+    // In a company of real size every system has headers of its own, and the web server in front none.
+    const own = v && host && !out.server ? world.tokens : null, html = /^text\/html/.test(out.type);
+    const quiet = own && html && own.inPage(host.label) && out.body.includes('<head>');
+    const body = Buffer.from(quiet ? out.body.replace('<head>', '<head><meta name="robots" content="noindex,nofollow">') : out.body);
     if (!res.destroyed) {
       // Every answer of a host carries the same set of headers, errors included.
       // Only a visitor that already has a session gets no new cookie.
       // One web server stands in front of all; what is behind it may differ.
-      const label = host?.label ?? 'www', set = session || out.server ? null : cookie.issue(sid, label), node = !out.server && (!world.tokens || world.tokens.node(label));
+      const label = host?.label ?? 'www', set = session || out.server ? null : cookie.issue(sid, label);
       res.writeHead(out.status, STATUS_CODES[out.status], {
-        Server: 'nginx', ...(node ? { 'X-Powered-By': 'Express' } : {}), 'X-Request-Id': requestId, 'X-Robots-Tag': 'noindex, nofollow',
+        Server: 'nginx',
+        ...(v ? {} : { 'X-Powered-By': 'Express', 'X-Request-Id': requestId, 'X-Robots-Tag': 'noindex, nofollow' }),
         ...(set ? { 'Set-Cookie': set } : {}), ...cors,
-        'Cache-Control': 'no-store', 'Content-Type': out.type,
+        ...(v ? own?.headers(host.label, requestId) : { 'Cache-Control': 'no-store' }),
+        ...(own && html && !quiet ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}), 'Content-Type': out.type,
         ...(out.status === 204 ? {} : { 'Content-Length': body.length }), ...out.headers,
         ...(tooBig ? { Connection: 'close' } : {}),
       });

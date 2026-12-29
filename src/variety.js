@@ -265,7 +265,9 @@ export function makeVariety(world, tokens, company) {
   return {
     address, print, refuse, options, robots, home, release, commitOf, builtAt, stranger, among, TECH, belongs, ticket, ownerOf, patched, critical, asset, payment, note, account, news, payee, joined, years, article: (title, v, ...key) => bulletin(pick, title, v, ...key), PAID, usual, salary, earns, payslip, slips, slipDay, balance, townOf,
     heads: (label) => heads(unit(label)), member: (label, n) => member(unit(label), n), one, isMail, fault, css, dress, gear, mail, crypt, size, bank, 
-    known: (label, path) => PATHS.has(path.replace(/^\/(?:(?:api|v1)\/)?|\/$/g, '')) && chance(1 / 25, 'guess', ...at(label), path.replace(/\/$/, '')),
+    // Copies of one system have the same paths. Application servers are no copies, and
+    // there are many of them: each has its own.
+    known: (label, path) => PATHS.has(path.replace(/^\/(?:(?:api|v1)\/)?|\/$/g, '')) && chance(1 / 25, 'guess', ...(kind(label) === 'app' ? [label] : at(label)), path.replace(/\/$/, '')),
     leaving: (label, key, v) => pick(LEAVING, label, 'leaving', key)({ ...v, spot: pick(SPOTS, label, 'spot', key) }),
     tease: (theme, label, key, old) => pick([...old, ...TEASE[theme] ?? []], label, 'tease', key),
     commit: (leads, ...key) => (leads ? pick(HID, 'hid', ...key) : `${pick(DID, 'did', ...key)} ${pick(WHAT, 'what', ...key)}`),

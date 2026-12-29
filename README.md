@@ -199,7 +199,7 @@ included. `TRAP_COMPACT=1` builds the maze as a group of companies instead:
 
 Hosts also stop looking as if they came from one mould:
 
-- **Tokens and cookies.** Each kind of system in each part has a token format, a cookie and an error format of its own,
+- **Tokens and cookies.** Each kind of system in each part has a token format, a cookie, headers and an error format of its own,
   drawn from the secret. `TRAP_TOKEN_PREFIX` is not used.
 - **People.** Number 17 is the same person in the directory, the mail archive and the API of one part, with one address.
 - **Sizes.** Tables, mailboxes, vaults and the parts themselves differ in length.
