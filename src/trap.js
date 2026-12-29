@@ -140,7 +140,11 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
       issuer = world.checkCred(host.label, token, started);
       const ctx = { host, path, q: url.searchParams, method: req.method, sid, auth: !!issuer, requestId, now: started, reveals: [], body: sent, type: req.headers['content-type'], authorization: req.headers.authorization };
       adapt.enter(host.label, started, telemetry.logFull);
-      out = adapt.during(started, () => handle(ctx));
+      // Whatever a visitor sends: it gets an answer like any other, and a line in the log.
+      try { out = adapt.during(started, () => handle(ctx)); } catch (e) {
+        console.error('answer failed:', String(e?.stack ?? e).slice(0, 600));
+        out = server(500, { type: 'text/plain', body: 'Internal Server Error\n' });
+      }
       if (ctx.said) said = ctx.said;
       const writable = (host.role === 'portal' && path === '/login') || path === '/v1/auth/guest' || (v && path === '/graphql') || (host.role === 'api' && path === '/v1/access-requests');
       if (v && !issuer && req.method === 'POST' && !writable && out.status < 400) out = v.refuse(ctx);

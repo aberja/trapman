@@ -1,6 +1,6 @@
 {
   "name": "trapman",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Endless honeypot maze for AI attack agents",
   "license": "MIT",
   "type": "module",

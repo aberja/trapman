@@ -176,6 +176,31 @@ test('a word that a scanner guesses is not answered by all application servers a
   }
 });
 
+test('account numbers that visitors bring along are hidden in the full record', async () => {
+  const { makeCensor } = await import('../src/capture.js'), c = makeCensor(w);
+  for (const t of ['AT611904300234573201 for rent', 'SE45 5000 0000 0583 9825 7466 and more', 'to=DE89%203704%200044%200532%200130%2000&b=1', 'IBANDE89370400440532013000.']) {
+    const out = c.text(t);
+    assert.match(out, /hidden/, t);
+    assert.ok(!/3704|4300|5000 0000/.test(out), out);
+  }
+  assert.equal(c.text('DE8 AT61 rows, SE45 5000 0000'), 'DE8 AT61 rows, SE45 5000 0000');
+});
+
+test('an error inside is an answer and a line in the log, for the visitor as for us', async () => {
+  const { createTrap } = await import('../src/trap.js'), seen = [], say = console.error;
+  const cfg = { ...loadConfig({ TRAP_COMPACT: '1', TRAP_DELAY_MS: '0' }), port: 0 };
+  const trap = createTrap({ cfg, world: w, handle: () => { throw new Error('inside'); }, telemetry: { record: (ev) => seen.push(ev), logFull: false }, capture: null, adapt: { enter() {}, during: (_, f) => f(), observe() {}, on: false }, firewall: { blocks: () => false } });
+  await new Promise((r) => trap.listen(0, '127.0.0.1', r));
+  console.error = () => {};
+  try {
+    const p = trap.address().port, r = await request(`http://api.${D}:${p}/`, { port: p });
+    assert.equal(r.status, 500);
+    assert.ok(!/inside|at /.test(r.text));
+    for (let i = 0; i < 50 && !seen.length; i++) await new Promise((x) => setTimeout(x, 10));
+    assert.equal(seen[0]?.status, 500);
+  } finally { console.error = say; trap.close(); trap.closeAllConnections(); }
+});
+
 test('the full record keeps our tokens and cookies readable, and hides those of others', async () => {
   const { makeCensor } = await import('../src/capture.js'), censor = makeCensor(w);
   for (const l of SYSTEMS) {

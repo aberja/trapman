@@ -57,6 +57,24 @@ function luhn(digits) {
   return sum % 10 === 0;
 }
 
+// Account numbers of all countries that have them, by their length. What stands around
+// one in a text is left alone.
+const LENGTHS = Object.fromEntries('AD24 AE23 AL28 AT20 AZ28 BA20 BE16 BG22 BH22 BR29 BY28 CH21 CR22 CY28 CZ24 DE22 DK18 DO28 EE20 EG29 ES24 FI18 FO18 FR27 GB22 GE22 GI23 GL18 GR27 GT28 HR21 HU28 IE22 IL23 IQ23 IS26 IT27 JO30 KW30 KZ20 LB28 LC32 LI21 LT20 LU20 LV21 LY25 MC27 MD24 ME22 MK19 MR27 MT31 MU30 NL18 NO15 OM23 PK24 PL28 PS29 PT25 QA29 RO24 RS22 SA24 SC31 SD18 SE24 SI19 SK24 SM27 ST25 SV28 TL23 TN24 TR26 UA29 VA22 VG24 XK20'.split(' ').map((x) => [x.slice(0, 2), Number(x.slice(2))]));
+function hideAccounts(s, mark) {
+  const start = /(?<![A-Za-z0-9])(?:IBAN)?(?=[A-Z]{2}\d{2})|(?<=%[0-9A-F]{2})(?=[A-Z]{2}\d{2})/gi, one = /(?:[ .+\u00a0\u202f-]|%20|%C2%A0){0,2}([A-Za-z0-9])/y;
+  let out = '', done = 0;
+  for (let m; (m = start.exec(s));) {
+    let at = m.index + m[0].length, v = ''; const from = at, size = LENGTHS[s.slice(at, at + 2).toUpperCase()];
+    while (size && v.length < size) { one.lastIndex = at; const c = one.exec(s); if (!c) break; v += c[1].toUpperCase(); at = one.lastIndex; }
+    if (v.length === size && !/[A-Za-z0-9]/.test(s[at] ?? '')) {
+      let rest = 0; for (const c of v.slice(4) + v.slice(0, 4)) for (const d of String(parseInt(c, 36))) rest = (rest * 10 + Number(d)) % 97;
+      if (rest === 1) { out += s.slice(done, from) + mark(v); done = start.lastIndex = at; continue; }
+    }
+    start.lastIndex = from + 1;
+  }
+  return out + s.slice(done);
+}
+
 // Attackers try passwords, cards and mailboxes stolen from other people. Such a
 // value is replaced by a keyed mark: the same value gives the same mark, so that
 // reuse shows, and it cannot be turned back without the secret.
@@ -66,6 +84,7 @@ export function makeCensor(world) {
   const text = (s, login = false) => {
     let out = String(s).replace(FORM, (_, k, v) => k + mark(v)).replace(JSONISH, (_, k, v) => `${k}"${mark(v.replace(/^"|"$/g, ''))}"`).replace(PART, (_, k, v) => k + mark(v))
       .replace(/(?<![\w-])\d(?:[ -]?\d){12,18}(?![\w-])/g, (n) => (luhn(n.replace(/\D/g, '')) ? mark(n.replace(/\D/g, '')) : n));
+    out = hideAccounts(out, mark);
     if (login) out = out.replace(/[\w.+-]{1,64}(?=(?:@|%40)[\w-])/gi, (v) => mark(v.toLowerCase()));
     return out;
   };
