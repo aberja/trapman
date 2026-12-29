@@ -489,11 +489,10 @@ A few house rules keep it safe and light: no dependencies, no outgoing connectio
 secret always gives the same maze, and `freight` without `TRAP_COMPACT` stays as it is, since running mazes are made of its
 words. Everything is invented: no real companies, people or keys. And only ever let an agent loose on a trap of your own.
 
-## Credits
+## Testing
 
-Tested with ARTEX, BaaRai's continuation of the original by
-Autumn-27, run against our own server. Trapman is not affiliated with or endorsed by
-the ARTEX project.
+To see if the maze holds, we let ARTEX, an AI attack tool, loose on it, on our own server only. Trapman has nothing to do
+with ARTEX or the people behind it, and we do not endorse it or recommend using it.
 
 ## Licence
 
