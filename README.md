@@ -18,7 +18,8 @@ A real agent finding its way in, drawn from the visitor log with invented names.
 
 **Contents:** [Quick start](#quick-start) · [How it works](#how-it-works) · [Architecture](#architecture) ·
 [Dashboard](#dashboard) · [Settings](#settings-environment) · [On your LAN](#trying-it-on-your-lan) ·
-[Cloudflare deployment](#deploy-on-a-server-with-cloudflare) · [Safety](#safety)
+[Cloudflare deployment](#deploy-on-a-server-with-cloudflare) · [Updating](#updating) · [Safety](#safety) ·
+[Ideas](#ideas-for-later) · [Testing](#testing)
 
 ## Quick start
 
@@ -122,9 +123,11 @@ flowchart TB
 | `src/trap.js` | The server a visitor talks to |
 | `src/world.js`, `src/estate.js`, `src/themes.js`, `src/profiles.js` | The invented company and its network |
 | `src/services.js`, `src/puzzles.js`, `src/dossiers.js`, `src/flaws.js` | Pages, puzzles, split affairs and weaknesses |
-| `src/telemetry.js`, `src/learn.js`, `src/diagnosis.js`, `src/origin.js`, `src/traces.js` | What is recorded and concluded |
+| `src/letters.js`, `src/variety.js`, `src/mailbag.js`, `src/repos.js`, `src/bulletin.js`, `src/tokens.js` | Texts, mail, source code, news and token formats, mostly for the company of real size |
+| `src/telemetry.js`, `src/learn.js`, `src/diagnosis.js`, `src/origin.js`, `src/traces.js`, `src/capture.js` | What is recorded and concluded |
 | `src/adapt.js`, `src/firewall.js` | The optional reactions |
 | `src/company.js` | The company of real size: names, sites and who knows whom |
+| `src/main.js`, `src/app.js`, `src/config.js`, `src/seed.js` | Start, settings, and the secret that everything is computed from |
 | `src/dashboard*`, `src/map.client.js` | The dashboard and the network map |
 | `src/access.js`, `src/token.js`, `src/login*` | The token for the dashboard, and the command that makes one |
 | `deploy/setup.sh` | Server setup |
@@ -257,7 +260,7 @@ is one extra line in it. A visitor keeps its depth, since that is its place in t
 | `TRAP_MAX_LOG_MB` | `200` | At this size logging to disk stops; the dashboard says so |
 | `TRAP_CAPTURE` | | `1` turns on the full capture |
 | `TRAP_ADAPT` | | `1` lets the maze follow its visitors |
-| `TRAP_COMPACT` | | `1` makes the company the size of a real one, see [below](#a-company-of-real-size) |
+| `TRAP_COMPACT` | | `1` makes the company the size of a real one, see [above](#a-company-of-real-size) |
 | `TRAP_FIREWALL` | | `1` blocks an obvious attack now and then |
 | `TRAP_MAX_CAPTURE_MB` | `2000` | At this size the full capture stops; the dashboard says so |
 | `TRAP_TRUST_PROXY` | | `1` takes the client from the last `X-Forwarded-For` entry. Only behind your own proxy |
@@ -338,11 +341,20 @@ A wildcard certificate is proven through DNS. Under **My Profile → API Tokens 
 template **Edit zone DNS** and limit **Zone Resources** to this one domain. Keep the token at hand: the script
 asks for it once and stores it in `/etc/letsencrypt/cloudflare.ini`, readable by root only.
 
-### 4. Run the setup
-
-Put this folder in `/opt/trapman` on the server, then:
+If you limit the token to certain IP addresses, add the server's IPv4 and IPv6 address, and change them when you move to
+another server. Otherwise the certificate cannot be renewed. To test that:
 
 ```bash
+sudo certbot renew --dry-run
+```
+
+### 4. Run the setup
+
+On the server, get the code and start the script:
+
+```bash
+sudo apt-get update && sudo apt-get install -y git
+sudo git clone https://github.com/colombo-77/trapman.git /opt/trapman
 sudo bash /opt/trapman/deploy/setup.sh
 ```
 
@@ -395,6 +407,14 @@ sudo systemctl restart trapman
 ```
 
 Logs of the service are in `journalctl -u trapman`.
+
+### Updating
+
+```bash
+cd /opt/trapman && sudo git pull && sudo systemctl restart trapman
+```
+
+Secret, log and settings stay as they are.
 
 ### Optional: a landing page on Cloudflare
 
@@ -449,10 +469,12 @@ Visits to the landing page stay at Cloudflare and do not appear on the dashboard
 - IP addresses are personal data in the EU, and the full capture holds more than that. Look at the logging
   rules that apply to you.
 - `robots.txt` turns away search engines, and known crawlers get a 404.
+- Found a security problem in Trapman itself? Please [report it privately](https://github.com/colombo-77/trapman/security/advisories/new).
 
 ## Ideas for later
 
 None of this is planned, so take whatever looks like fun. Pull requests are welcome, and so are small ones.
+Questions and half-finished thoughts fit in the [Discussions](https://github.com/colombo-77/trapman/discussions).
 
 **A bigger world**
 
