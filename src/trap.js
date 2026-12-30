@@ -127,7 +127,7 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
     const sent = await swallow(req), tooBig = sent === null;
     const ua = String(req.headers['user-agent'] || '').slice(0, 200);
     // Only looked for in what gets an answer: the search takes time.
-    const searched = () => techniquesOf({ method: req.method, path, query: url.search, body: sent || '', ua, login: req.method === 'POST' && host?.role === 'portal' && path === '/login' });
+    const searched = () => techniquesOf({ method: req.method, target: req.url, path, query: url.search, body: sent || '', ua, login: req.method === 'POST' && host?.role === 'portal' && path === '/login' });
     let techniques = [];
     const v = world.vary, robots = path === '/robots.txt' ? (v && host ? v.robots(host.label) : 'User-agent: *\nDisallow: /\n') : null;
     // Said by the web server in front, before any of the systems is asked.
