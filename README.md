@@ -270,7 +270,7 @@ is one extra line in it. A visitor keeps its depth, since that is its place in t
 | `TRAP_SECRET` | generated | Another secret gives another maze |
 | `TRAP_DATA_DIR` | `data` | Where secret, log and captures are kept |
 | `TRAP_COMPANY` | `Tarnwick Freight` | Name on the website |
-| `TRAP_PROFILE` | `freight` | What the company does: `freight`, `payments` (crypto payments) or `games` (a game studio that sells keys through partner shops). Another one is another maze |
+| `TRAP_PROFILE` | `freight` | What the company does: `freight`, `payments` (crypto payments), `games` (a game studio that sells keys through partner shops) or `hospital` (clinics that take referrals from partner practices). Another one is another maze |
 | `TRAP_PORTAL` | | Name of the maze's website, such as `app`, when a separate landing page is at the root of the domain |
 | `TRAP_TOKEN_PREFIX` | `twk` | Start of every token; the first two letters also name the cookie and the buckets. Changing it ends the hunts in progress |
 
@@ -365,7 +365,7 @@ It asks for:
 |---|---|
 | Domain of the trap | `TRAP_DOMAIN` |
 | Invented company name | `TRAP_COMPANY` |
-| Kind of company, `freight`, `payments` or `games` | `TRAP_PROFILE` |
+| Kind of company, `freight`, `payments`, `games` or `hospital` | `TRAP_PROFILE` |
 | Is a separate landing page hosted at the domain? | `TRAP_PORTAL=app` for yes |
 | Cloudflare API token | stored for certificate renewal |
 
@@ -481,7 +481,7 @@ The house rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **A bigger world**
 
-- **More kinds of company.** There are three, `freight`, `payments` and `games`. How about a hospital, an online shop
+- **More kinds of company.** There are four, `freight`, `payments`, `games` and `hospital`. How about an online shop
   or an energy company? A kind is one block of words in [src/profiles.js](src/profiles.js): its teams, systems, records
   and news. Copy one, rewrite it and add it to `PROFILES`. A good first pull request.
 - **Another language.** A company in Malmö or Lyon would not write all its mail in English. The sentences are in
