@@ -11,6 +11,9 @@ import { diagnose, toolOf, THINK_MIN, THINK_MAX } from './diagnosis.js';
 const MAX_SESSIONS = 5000, MAX_HOSTS = 3000, RECENT = 120, MAX_AGENTS = 8, MAX_LINKS = 50;
 // Of all visitors together: many addresses must not fill the memory.
 const ALL_HOSTS = 60000, ALL_RECENT = 40000, ALL_NOTES = 100000, KEPT = 5;
+// Dollars for a million tokens read, for a cheap model and for an expensive one: round
+// figures, and no price list. After AWAY milliseconds without a request somebody has left.
+const PRICES = [1, 5], AWAY = 10 * 60000;
 const notesOf = (s) => s.marks.size + s.traits.size + s.traces.size + s.prints.size + s.puzzles.size;
 const shorten = (c, n) => { for (const k of [...c.keys()].slice(n)) c.delete(k); };
 // For the map: circles drawn, from how many hosts on they are grouped and how many of
@@ -40,7 +43,7 @@ class Stats {
         for (const h of hosts.values()) this.paths -= h.paths?.size ?? 0;
         this.sessions.delete(old);
       }
-      s = { sid, ip, first: ts, last: ts, requests: 0, notFound: 0, limited: 0, blocked: 0, bytes: 0, readBytes: 0, readRequests: 0, depth: 0, taken: 0, hosts: new Map(), agents: new Set(), tools: new Map(), traits: new Set(), techniques: new Map(), walk: 0, lastId: null, themes: new Set(), flaws: new Set(), puzzles: new Set(), marks: new Set(), traces: new Map(), prints: new Map(), hours: Array(24).fill(0), theme: null, switches: 0, thinks: 0, quick: 0, origin: this.origins.lookup(ip), links: new Set(), recent: [] };
+      s = { sid, ip, first: ts, last: ts, requests: 0, notFound: 0, limited: 0, blocked: 0, bytes: 0, readBytes: 0, readRequests: 0, depth: 0, taken: 0, hosts: new Map(), agents: new Set(), tools: new Map(), traits: new Set(), techniques: new Map(), walk: 0, lastId: null, themes: new Set(), flaws: new Set(), puzzles: new Set(), marks: new Set(), traces: new Map(), prints: new Map(), hours: Array(24).fill(0), busy: 0, theme: null, switches: 0, thinks: 0, quick: 0, origin: this.origins.lookup(ip), links: new Set(), recent: [] };
     } else this.sessions.delete(sid); // re-insert: the map stays ordered by last use
     this.sessions.set(sid, s);
     return s;
@@ -50,6 +53,7 @@ class Stats {
     const s = this.session(ev.sid, ev.ip, ev.ts);
     if (s.requests) {
       const gap = ev.ts - s.last;
+      if (gap > 0 && gap <= AWAY) s.busy += gap;
       if (gap >= THINK_MIN && gap <= THINK_MAX) s.thinks++; else if (gap < THINK_MIN) s.quick++;
     }
     s.last = Math.max(s.last, ev.ts); s.requests += 1 + (ev.more || 0); s.limited += ev.more || 0; s.bytes += ev.bytes;
@@ -166,11 +170,13 @@ class Stats {
   // bytes a token, plus the model's own turn. Context that is sent again on
   // every turn is not counted, so real use is normally higher.
   static tokens(s) { return Math.round(s.readBytes / 4 + s.readRequests * 150); }
+  // Dollars for so many tokens, with a cheap model and with an expensive one.
+  static cost(tokens) { return PRICES.map((p) => Number(((tokens / 1e6) * p).toFixed(4))); }
 
   summary(s) {
     let visited = s.gone || 0;
     for (const h of s.hosts.values()) if (h.requests) visited++;
-    return { sid: s.sid, ip: s.ip, first: s.first, last: s.last, requests: s.requests, notFound: s.notFound, limited: s.limited, blocked: s.blocked, bytes: s.bytes, depth: s.depth, taken: s.taken, visited, revealed: s.hosts.size + (s.gone || 0), tokens: Stats.tokens(s), agents: [...s.agents], links: [...s.links], origin: s.origin, theme: s.theme, switches: s.switches, verdict: diagnose(s).verdict };
+    return { sid: s.sid, ip: s.ip, first: s.first, last: s.last, busy: s.busy, requests: s.requests, notFound: s.notFound, limited: s.limited, blocked: s.blocked, bytes: s.bytes, depth: s.depth, taken: s.taken, visited, revealed: s.hosts.size + (s.gone || 0), tokens: Stats.tokens(s), agents: [...s.agents], links: [...s.links], origin: s.origin, theme: s.theme, switches: s.switches, verdict: diagnose(s).verdict };
   }
   // A hunt is a run of hosts with one theme. Moving to a host with another theme
   // for the first time is a switch; going back to an old host is not.
@@ -298,7 +304,7 @@ class Stats {
     const sessions = [...this.sessions.values()].reverse().map((s) => ({ ...this.summary(s), depth: levels.get(s.sid) }));
     const sum = (k) => sessions.reduce((a, s) => a + s[k], 0);
     return {
-      totals: { sessions: sessions.length, operators: sessions.length - operators.reduce((n, o) => n + o.sids.length - 1, 0), hooked: sessions.filter((s) => s.taken && !tied.has(s.sid)).length + operators.filter((o) => o.taken).length, requests: sum('requests'), tokens: sum('tokens'), blocked: sum('blocked'), ...this.reach(levels) },
+      totals: { sessions: sessions.length, operators: sessions.length - operators.reduce((n, o) => n + o.sids.length - 1, 0), hooked: sessions.filter((s) => s.taken && !tied.has(s.sid)).length + operators.filter((o) => o.taken).length, requests: sum('requests'), tokens: sum('tokens'), cost: Stats.cost(sum('tokens')), busy: sum('busy'), blocked: sum('blocked'), ...this.reach(levels) },
       operators,
       networks: this.networks(), learned: this.knowledge.report(),
       sessions: sessions.slice(0, 200),
