@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { techniquesOf } from '../src/learn.js';
-import { tracesOf } from '../src/traces.js';
+import { tracesOf, unescaped } from '../src/traces.js';
 
 const tried = (o) => techniquesOf({ method: 'POST', path: '/', query: '', body: '', ua: '', ...o });
 const hosts = (query) => tracesOf({ raw: [], headers: {}, httpVersion: '1.1', query, body: '', base: 'tarnwick.localhost' }).trace?.hosts;
@@ -15,4 +15,12 @@ test('one bad escape does not hide the rest', () => {
   // Escaped twice, and letters outside of ASCII.
   assert.deepEqual(hosts('?u=http%253A%252F%252Fabc.oast.fun%252Fx&d=%'), ['abc.oast.fun']);
   assert.deepEqual(tried({ query: '?q=Malm%C3%B6&d=100%' }), []);
+});
+
+test('broken escapes take no longer than good ones', () => {
+  // The best of several tries, against good escapes on the same machine: the clock of a busy one says little.
+  const cost = (part) => Math.min(...Array.from({ length: 7 }, () => { const s = part.repeat(16384), t = process.cpuUsage(); unescaped(s); const { user, system } = process.cpuUsage(t); return (user + system) / 1000; }));
+  cost('%41.');
+  const good = cost('%41.');
+  for (const part of ['%ff.', '%ff+', '%c3.']) { const ms = cost(part); assert.ok(ms < 4 * good + 5, `${part}: ${ms} ms, good ones ${good} ms`); }
 });
