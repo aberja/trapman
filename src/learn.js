@@ -1,5 +1,6 @@
 import { FLAWS, TIERS } from './flaws.js';
 import { PUZZLES, puzzleSource } from './puzzles.js';
+import { unescaped } from './traces.js';
 
 // What the trap learns over time: which techniques visitors try, which bait
 // works, and what they look for that the maze does not have. It is computed
@@ -33,10 +34,9 @@ const climbs = (target) => /(?:^|[/\\])\.\.(?:[/\\]|$)/.test(target.split('?')[0
 // Labels only: the text itself is dropped by the caller.
 export function techniquesOf({ method, target = '', path, query, body, ua, login }) {
   const out = new Set();
-  let q = query.slice(0, READ);
-  try { q = decodeURIComponent(q.replace(/\+/g, ' ')); } catch { /* judged as sent */ }
+  const q = unescaped(query.slice(0, READ));
   let b = body.slice(0, READ);
-  if (/^[\w.%+\-[\]$]+=/.test(b)) try { b = decodeURIComponent(b.replace(/\+/g, ' ')); } catch { /* same */ }
+  if (/^[\w.%+\-[\]$]+=/.test(b)) b = unescaped(b);
   const text = [path, q, b, ua].join('\n');
   for (const [name, re] of TECHNIQUES) if (re.test(text)) out.add(name);
   for (const [name, re] of PATHS) if (re.test(path)) out.add(name);
