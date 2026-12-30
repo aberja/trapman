@@ -52,4 +52,35 @@ const PAYMENTS = {
   invoice: (a, b) => `Processing fees, desks ${a} and ${b}`, register: 'New accounts are closed during the pilot.',
 };
 
-export const PROFILES = { freight: FREIGHT, payments: PAYMENTS };
+// Sells nothing to a real person who comes by: keys go to partner shops only.
+const GAMES = {
+  headline: 'Online games from our own studios', intro: 'Multiplayer games for PC, console and mobile, sold through 420 partner shops in 14 countries. Keys go to partner shops only: nothing is sold on this site.',
+  services: ['Key batches for partner shops', 'In-game currency packs', 'Tournament licences', 'Private game servers'],
+  teams: ['Publishing', 'Gameplay', 'Billing', 'Platform', 'QA', 'Data', 'Support', 'Integrations', 'Art'],
+  systems: ['billing', 'matchmaking', 'launcher', 'lobby', 'storefront', 'invoicing', 'telemetry', 'entitlement', 'leaderboard', 'partner', 'pricing', 'anticheat'],
+  themes: {
+    cards: { tease: ['The card vault for the settlement run', 'Stored cards of the reseller accounts'] },
+    signing: { tease: ['The signing keys for the game launcher', 'The release notary and its key store'] },
+    customers: { words: ['crm', 'contracts', 'resellers', 'leads'], tease: ['The full reseller export', 'Contract prices of the ten largest resellers'] },
+  },
+  apps: ['launcher', 'game-client', 'anticheat-driver', 'updater'],
+  lookup: { path: '/orders', title: 'Order status', file: 'orders' }, ref: 'KO', item: 'order', type: 'Order', api: 'Order key batches and follow them from your own shop.',
+  // A product number and not a title: G07 is a game, DLX an edition.
+  record: (w, label, id) => ({
+    status: w.pick(['placed', 'paid', 'on_hold', 'delivered'], label, 'st', id), sku: `G${String(1 + w.int(11, label, 'gm', id)).padStart(2, '0')}-${w.pick(['BASE', 'DLX', 'PASS', 'COIN'], label, 'ed', id)}`, platform: w.pick(['pc', 'console', 'mobile'], label, 'pf', id), keys: 25 * (1 + w.int(800, label, 'ky', id)),
+  }),
+  line: (r) => `${r.keys} keys of ${r.sku}`, columns: ['sku', 'keys'],
+  // With TRAP_COMPACT=1 the status follows the age: at least and at most so many hours in each step.
+  course: { steps: [['placed', 1, 60], ['paid', 1, 12]], held: ['on_hold', 8, 96], end: 'delivered' },
+  news: ['New game servers in', 'Server maintenance in', 'Season start moves for', 'Key delivery changes for'], newsEnd: 'Orders already placed are not affected.',
+  papers: ['Invoice', 'Key batch report', 'Royalty statement', 'Refund note'], paper: (city, n, ref) => `Partner desk ${city}, ${n} keys, order ${ref}.`,
+  sites: ['studio', 'office', 'test lab', 'data centre'], managers: 'studio-managers',
+  people: 'Contracts of the studio managers', peopleStory: 'the contracts for the studio managers are signed.',
+  daily: { words: ['meeting', 'lunch', 'holiday', 'playtest'], subject: ['Playtest times next week', 'Test lab inspection', 'Parking during the works'] },
+  dailyStory: (town, who, sys) => [`the weekly playtest in ${town} moves to 16:30 from next week. Builds that arrive later are played the next morning. Please tell the teams, last time only half of them knew.`, `the inspection of the test lab is on Tuesday. Two of the test consoles in ${town} have no papers. ${who} is looking for them in the archive of ${sys}.`],
+  accounts: ['operations', 'payroll', 'royalties', 'treasury'], payees: ['Audio', 'Animation', 'Localisation', 'Hosting'],
+  client: 'reseller', clients: ['Games', 'Keys', 'Media', 'Play'], buyers: ['Trading', 'Digital', 'Entertainment', 'Retail'], billed: ['Games', 'Keys', 'Media', 'Retail', 'Play'],
+  invoice: (a, b) => `Game keys, shops in ${a} and ${b}`, register: 'Accounts are for partner shops and are opened by your account manager.',
+};
+
+export const PROFILES = { freight: FREIGHT, payments: PAYMENTS, games: GAMES };

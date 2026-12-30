@@ -886,3 +886,33 @@ test('the payments profile speaks of payments everywhere, on its own website nam
   assert.throws(() => loadConfig({ TRAP_PROFILE: 'constructor' }), /TRAP_PROFILE/);
   assert.throws(() => loadConfig({ TRAP_PORTAL: 'api' }), /TRAP_PORTAL/);
 });
+
+test('the games profile speaks of games everywhere, and of nothing else', async () => {
+  const p = await freePort(), base = 'owltest.localhost', own = await startApp(loadConfig({ TRAP_PORT: String(p), DASH_PORT: '0', TRAP_DATA_DIR: dir, TRAP_DELAY_MS: '0', TRAP_RATE: '10000', TRAP_BURST: '100000', TRAP_DOMAIN: base, TRAP_COMPANY: 'Owltest Games', TRAP_TOKEN_PREFIX: 'owl', TRAP_PROFILE: 'games' }), SECRET, { persist: false });
+  try {
+    const w = own.world, sid = w.hex(8, 'sid', '127.0.0.1'), seen = new Set(), queue = [], at = (l) => (l === 'www' ? base : `${l}.${base}`);
+    const add = (l, path) => { const k = `${l} ${path}`; if (!seen.has(k) && queue.length < 900) { seen.add(k); queue.push([l, path]); } };
+    for (const path of ['/', '/services', '/orders?ref=KO184220', '/news', '/developers', '/register', '/invoices/48213', '/sitemap.xml', '/intranet', '/customers', '/downloads', '/changelog', '/health']) add('www', path);
+    for (const path of ['/openapi.json', '/docs', '/v1/orders', '/v1/orders/184220', '/v1/documents', '/v1/integrations', '/v1/documents/D7-0', '/v1/documents/D8-0']) add('api', path);
+    for (const [l, path] of [['netbox', '/api/sites'], ['netbox', '/api/devices'], ['sso', '/api/groups'], ['sso', '/api/users'], ['mail', '/api/mailboxes/7'], ['mail', '/api/search?q=playtest'], ['mail', '/api/search?q=contract'], ['pay', '/v1/payouts'], ['pay', '/v1/accounts'], ['db', '/api/databases'], ['ci', '/'], ['git', '/explore'], ['store', '/'], ['config', '/v1/kv/']]) add(l, path);
+    let ok = 0, said = '';
+    for (let i = 0; i < queue.length && i < 500; i++) {
+      const [l, path] = queue[i], r = await request(`http://${at(l)}:${p}${path}`, { port: p, headers: bearer(w.cred(l, sid)) });
+      if (r.status === 200) { ok++; said += r.text; }
+      assert.ok(r.status < 500, path);
+      assert.doesNotMatch(r.text, /freight|shipment|shipper|\btruck|forklift|haulage|waybill|customs|colli\b|tarnwick|merchant|stablecoin|driver app/i, `${l}${path}`);
+      assert.doesNotMatch(r.text, /undefined|NaN|\[object/, `${l}${path}`);
+      for (const m of r.text.matchAll(/https?:\/\/([a-z0-9.-]+)/g)) assert.ok(m[1] === base || m[1].endsWith(`.${base}`) || m[1] === 'www.sitemaps.org', `${m[1]} on ${l}${path}`);
+      for (const m of r.text.matchAll(/(?:href="|"(?:href|next|reveal)": ")(\/[^"]*)"/g)) if (!m[1].startsWith('/api/devices/')) add(l, m[1].replaceAll('&amp;', '&'));
+    }
+    assert.ok(ok > 200, `${ok} pages`);
+    for (const word of ['partner shops', 'studio-managers', 'test lab', 'reseller', 'playtest', 'royalties']) assert.ok(said.includes(word), word);
+    assert.match((await request(`http://${base}:${p}/orders?ref=KO184220`, { port: p })).text, /KO184220: \w+, \d+ keys of G\d\d-(BASE|DLX|PASS|COIN)</);
+    const store = async (path) => (await request(`http://store.${base}:${p}${path}`, { port: p, headers: bearer(w.cred('store', sid)) })).text, bucket = /<Name>([^<]+)/.exec(await store('/'))[1];
+    const csv = (await store(`/${bucket}/${/<Key>([^<]*export\.csv)/.exec(await store(`/${bucket}`))[1]}`)).split('\n');
+    assert.equal(csv[0], 'reference,sku,keys,owner'); assert.match(csv[1], /^KO\d{6},G\d\d-[A-Z]+,\d+,\S+@owltest\.localhost$/);
+    let steps = 0;
+    for await (const s of hunt({ domain: base, port: p, tokenPrefix: 'owl', maxRequests: 300 })) { assert.ok(s.ok); steps++; }
+    assert.ok(steps > 10);
+  } finally { await own.close(); }
+});
