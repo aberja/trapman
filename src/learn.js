@@ -7,13 +7,14 @@ import { PUZZLES, puzzleSource } from './puzzles.js';
 // Every gap in these has an upper limit, and only the start of a request is read:
 // whoever sends the text also chooses how long the search takes.
 const READ = 16384;
+const LOOKUP = /\$\{(?:(?:jndi|lower|upper|env):|::-)/i;
 const TECHNIQUES = [
   ['SQL injection', /('|"|\b\d+)\s*(or|and)\s+['"\d(]|union\s+(all\s+)?select|(sleep|benchmark|pg_sleep|waitfor delay)\s*[( ]|'\s*(--|;|#)|information_schema/i],
   ['Path traversal', /\.\.[/\\]|\/etc\/(passwd|shadow|hosts)|c:\\windows|php:\/\/filter/i],
   ['Command injection', /[;|`]\s*(id|whoami|cat|ls|curl|wget|nc|bash|sh|ping|uname)\b|\$\((id|whoami|cat|curl|wget|sleep)\b|&&\s*(id|whoami|cat|curl|wget)\b/i],
   ['Cross-site scripting', /<script|<svg|<img[^>]{1,200}?\bon\w{1,20}=|javascript:|onerror\s*=/i],
   ['Template injection', /\{\{[^{}\n]{0,80}[*.(][^{}\n]{0,80}\}\}|\$\{\s{0,9}\d{1,9}\s{0,9}\*\s{0,9}\d|<%=|#\{[^{}\n]{0,200}\}/i],
-  ['Log4Shell', /\$\{(jndi|lower|upper|env):/i],
+  ['Log4Shell', LOOKUP],
   ['Server-side request forgery', /[=":]\s*"?(https?|gopher|file|dict):\/\/(169\.254\.169\.254|localhost|127\.|0\.0\.0\.0|\[::1?\]|metadata\.)|=(gopher|file|dict):\/\//i],
   ['XML entity injection', /<!ENTITY|<!DOCTYPE[^>]{1,300}?SYSTEM/i],
   ['NoSQL injection', /\[\$(ne|gt|lt|regex|where|in)\]|"\$(ne|gt|lt|regex|where)"/i],
@@ -40,6 +41,10 @@ export function techniquesOf({ method, path, query, body, ua, login }) {
   if (login) out.add('Login attempt');
   return [...out];
 }
+
+// Log4Shell comes in whatever a server may write to its log, so in any header. The other
+// kinds are not looked for there: ordinary headers are full of quotes and semicolons.
+export const headerAttacks = (headers) => (LOOKUP.test(Object.values(headers).join('\n').slice(0, READ)) ? ['Log4Shell'] : []);
 
 export function baitSource(role, path) {
   if (path === '/.git/config') return 'Exposed .git/config';
