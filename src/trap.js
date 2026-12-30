@@ -242,7 +242,7 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
   // Not HTTP at all, or broken on purpose: worth keeping, as it names the scanner.
   server.on('clientError', (e, socket) => {
     const ip = plainIp(socket.remoteAddress);
-    if (e.rawPacket && ip && !cfg.allow.has(ip)) capture?.record({ ts: Date.now(), ip, port: socket.remotePort, conn: socket.trapConn, malformed: e.code || 'unknown', raw: censor.text(e.rawPacket.subarray(0, 512).toString('latin1')) });
+    if (e.rawPacket && ip && !cfg.allow.has(ip)) capture?.record({ ts: Date.now(), ip, port: socket.remotePort, conn: socket.trapConn, malformed: e.code || 'unknown', raw: censor.raw(e.rawPacket.subarray(0, 512).toString('latin1')) });
     if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\nServer: nginx\r\nConnection: close\r\n\r\n');
   });
   const often = setInterval(flush, 60000).unref();

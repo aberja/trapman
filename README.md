@@ -139,9 +139,10 @@ flowchart TB
 order, the query, the first 8 KB of the body with size and SHA-256, connection, timing, and input that is not HTTP
 at all. `rid` joins it with `events.jsonl`. Answers are not stored, since the secret computes them again.
 
-Passwords, card numbers, account numbers (IBAN), foreign tokens and mailboxes on the login form are replaced by a
-keyed mark, for attackers bring along what they stole from others. The same value gives the same mark, so reuse still shows.
-This works by field name and number format and can miss a secret in an unusual place. Treat the files as
+Passwords, card numbers, account numbers (IBAN), foreign tokens and keys, private keys, lists of `name:password` and
+the names in email addresses are replaced by a keyed mark, for attackers bring along what they stole from others. The
+same value gives the same mark, so reuse still shows. This works by field name and format, also in free text, and can
+miss a secret in an unusual place, such as a single `name:password` without an email address. Treat the files as
 personal data: they are readable by the service user only, and nothing deletes them for you.
 
 ## Traces
