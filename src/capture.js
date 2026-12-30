@@ -1,7 +1,17 @@
-import { appendFile, mkdir, readdir, stat } from 'node:fs/promises';
+import { appendFile, mkdir, open, readdir, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { makeCookie } from './cookie.js';
+
+// A crash can leave half a line at the end of a log. It gets its line break, or else
+// the next line would be stuck to it and lost as well.
+export async function endLine(file) {
+  const f = await open(file, 'a+');
+  try {
+    const { size } = await f.stat();
+    if (size && (await f.read(Buffer.alloc(1), 0, 1, size - 1)).buffer[0] !== 10) await f.appendFile('\n');
+  } finally { await f.close(); }
+}
 
 // The full record of each request, for analysis later. One file a day, joined
 // with events.jsonl by `rid`. The answers are not in it: they can be computed
@@ -15,7 +25,10 @@ export class Capture {
     if (!this.dir) return;
     try {
       await mkdir(this.dir, { recursive: true, mode: 0o700 });
-      for (const f of await readdir(this.dir)) if (f.endsWith('.jsonl')) this.bytes += (await stat(join(this.dir, f))).size;
+      const files = (await readdir(this.dir)).filter((f) => f.endsWith('.jsonl')).sort();
+      // Only the latest file is written to again.
+      if (files.length) await endLine(join(this.dir, files.at(-1)));
+      for (const f of files) this.bytes += (await stat(join(this.dir, f))).size;
     } catch (e) { this.error = e.code || String(e); }
     this.record({ ts: Date.now(), start: about });
   }
