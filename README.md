@@ -254,7 +254,7 @@ is one extra line in it. A visitor keeps its depth, since that is its place in t
 | `TRAP_HOST`, `TRAP_PORT` | `127.0.0.1`, `8088` | Where the maze listens |
 | `TRAP_SCHEME`, `TRAP_PUBLIC_PORT` | `http`, same as port | How it writes its own addresses, behind a proxy |
 | `DASH_HOST`, `DASH_PORT` | `127.0.0.1`, `9091` | Dashboard; keep it on loopback, the token is a second lock |
-| `TRAP_ALLOW` | | IP addresses that only get `ok`, comma-separated |
+| `TRAP_ALLOW` | | IP addresses and networks, such as `10.1.0.0/16`, that only get `ok`, comma-separated |
 | `TRAP_RATE`, `TRAP_BURST` | `25`, `80` | Requests per second and burst for each client |
 | `TRAP_MAX_ACTIVE` | `300` | Requests at once, all clients |
 | `TRAP_DELAY_MS` | `250` | Upper bound of the random delay |

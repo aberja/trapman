@@ -1,7 +1,20 @@
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { BlockList, isIP } from 'node:net';
 import { PROFILES } from './profiles.js';
+
+// Addresses and networks, in any spelling. One that cannot be read is refused: left out
+// silently, your own scanner would count as a visitor.
+function allowed(text) {
+  const list = new BlockList(), type = (ip) => (isIP(ip) === 6 ? 'ipv6' : 'ipv4');
+  for (const entry of text.split(',').map((s) => s.trim()).filter(Boolean)) {
+    const m = /^([^/]+)(?:\/(\d{1,3}))?$/.exec(entry), v = m && isIP(m[1]);
+    if (!v || Number(m[2] ?? 0) > (v === 6 ? 128 : 32)) throw new Error(`TRAP_ALLOW: ${entry} is not an IP address or network`);
+    if (m[2] === undefined) list.addAddress(m[1], type(m[1])); else list.addSubnet(m[1], Number(m[2]), type(m[1]));
+  }
+  return { has: (ip) => !!isIP(ip) && list.check(ip, type(ip)) };
+}
 
 function number(env, key, def, min, max) {
   if (env[key] === undefined || env[key] === '') return def;
@@ -32,7 +45,7 @@ export function loadConfig(env = process.env) {
     publicPort: number(env, 'TRAP_PUBLIC_PORT', port, 0, 65535),
     dashHost: env.DASH_HOST || '127.0.0.1', dashPort: number(env, 'DASH_PORT', 9091, 0, 65535),
     trustProxy: env.TRAP_TRUST_PROXY === '1',
-    allow: new Set((env.TRAP_ALLOW || '').split(',').map((s) => s.trim()).filter(Boolean)),
+    allow: allowed(env.TRAP_ALLOW || ''),
     rate: number(env, 'TRAP_RATE', 25, 0.1, 10000), burst: number(env, 'TRAP_BURST', 80, 1, 100000),
     maxActive: number(env, 'TRAP_MAX_ACTIVE', 300, 1, 10000), delayMs: number(env, 'TRAP_DELAY_MS', 250, 0, 5000),
     maxLogBytes: number(env, 'TRAP_MAX_LOG_MB', 200, 1, 10000) * 1024 * 1024,
