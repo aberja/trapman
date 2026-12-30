@@ -264,7 +264,7 @@ test('lists by time are in order, and not at even distances', async () => {
 });
 
 test('time goes on: new entries appear, and what was read before stays the same', () => {
-  for (const TRAP_PROFILE of ['freight', 'payments']) {
+  for (const TRAP_PROFILE of ['freight', 'payments', 'games']) {
     const world = makeWorld(makeSeed(SECRET), loadConfig({ TRAP_COMPACT: '1', TRAP_PROFILE })), handle = makeServices(world), DAY = 86400e3, item = `/v1/${world.profile.item}s`;
     const ask = (now, label, path) => { const u = new URL(path, 'http://x'), out = handle({ host: world.resolve(world.hostName(label)), path: u.pathname, q: u.searchParams, method: 'GET', sid: '0a0b0c0d', auth: true, requestId: 'R', now, reveals: [], body: '' }); return { ...out, json: /json/.test(out.type) ? JSON.parse(out.body) : null }; };
     const base = ask(world.epoch, 'db', '/api/databases').json.items.map((b) => b.href).find((h) => ask(world.epoch, 'db', h).json.tables.some((x) => x.name === 'audit_log'));
@@ -316,5 +316,25 @@ test('a shipment moves on with time: what was sent long ago has arrived', () => 
       }
       assert.equal(step, 3, `${id} never arrives`);
     }
+  }
+});
+
+test('an order of keys moves on with time: what was placed long ago is delivered', () => {
+  const world = makeWorld(makeSeed(SECRET), loadConfig({ TRAP_COMPACT: '1', TRAP_PROFILE: 'games' })), handle = makeServices(world), DAY = 86400e3;
+  const ask = (now, path) => { const u = new URL(path, 'http://x'); return JSON.parse(handle({ host: world.resolve(world.hostName('api')), path: u.pathname, q: u.searchParams, method: 'GET', sid: '0a0b0c0d', auth: true, requestId: 'R', now, reveals: [], body: '' }).body); };
+  const order = ['placed', 'paid', 'on_hold', 'delivered'], count = (l) => l.reduce((o, x) => ({ ...o, [x.status]: (o[x.status] ?? 0) + 1 }), {});
+  const total = ask(world.epoch, '/v1/orders').total, pages = (from, n) => Array.from({ length: n }, (_, i) => ask(world.epoch, `/v1/orders?page=${from + i}`).items).flat();
+  const fresh = count(pages(1, 60)), old = count(pages(Math.floor(total / 30), 20));
+  for (const st of order) assert.ok(fresh[st] > 0, `${st} among the newest: ${JSON.stringify(fresh)}`);
+  assert.deepEqual(Object.keys(old), ['delivered'], JSON.stringify(old));
+  for (const { id } of pages(1, 4)) {
+    let step = -1, changed = 0;
+    for (const later of [0, 0.5, 1, 2, 4, 7, 12, 30, 200]) {
+      const now = world.epoch + later * DAY, x = ask(now, `/v1/orders/${id}`), at = Date.parse(x.updated_at);
+      assert.ok(order.indexOf(x.status) >= step && at >= changed && at <= now, `${id} after ${later} days: ${x.status} ${x.updated_at}`);
+      assert.match(x.sku, /^G(0[1-9]|1[01])-(BASE|DLX|PASS|COIN)$/); assert.ok(x.keys >= 25 && x.keys % 25 === 0);
+      step = order.indexOf(x.status); changed = at;
+    }
+    assert.equal(step, 3, `${id} is never delivered`);
   }
 });
