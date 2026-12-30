@@ -6,6 +6,7 @@ import { Knowledge, baitSource, shapeOf, similar } from './learn.js';
 import { flawOf } from './flaws.js';
 import { PUZZLES, SOLVED_BY_USE } from './puzzles.js';
 import { tracesIn } from './traces.js';
+import { endLine } from './capture.js';
 import { diagnose, toolOf, THINK_MIN, THINK_MAX } from './diagnosis.js';
 
 const MAX_SESSIONS = 5000, MAX_HOSTS = 3000, RECENT = 120, MAX_AGENTS = 8, MAX_LINKS = 50;
@@ -417,6 +418,7 @@ export class Telemetry {
     if (!existsSync(this.file)) return;
     // It holds addresses of visitors: a log from an older version becomes private too.
     await chmod(this.file, 0o600).catch(() => {});
+    await endLine(this.file).catch((e) => { this.logError = e.code || String(e); });
     this.logBytes = (await stat(this.file)).size;
     await this.replay(this.logBytes, this.restore);
   }
