@@ -128,6 +128,8 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
     const free = cfg.allow.has(ip) || allowance(key, started);
     if (cfg.allow.has(ip)) out = { status: 200, type: 'text/plain', body: 'ok\n', skip: true };
     else if (!free) out = server(429, { type: 'text/plain', body: 'Too many requests\n', headers: { 'Retry-After': '3' } });
+    // Since HTTP/1.1 a request has to name its host, or the web server turns it away.
+    else if (req.headers.host === undefined && req.httpVersion === '1.1') out = server(400, { type: 'text/plain', body: 'Bad request\n', headers: { Connection: 'close' } });
     else if (tooBig) out = server(413, { type: 'text/plain', body: 'Payload too large\n' });
     else if (robots) out = { status: 200, type: 'text/plain', body: robots };
     else if (!host) out = server(404, { type: 'text/plain', body: `No service for this name. Reference ${requestId}\n` });
@@ -223,7 +225,9 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
     }
   }
 
-  const server = http.createServer({ maxHeaderSize: 16384, requestTimeout: 15000, headersTimeout: 10000, keepAliveTimeout: 5000 }, (req, res) => {
+  // Without this setting Node answers a request that names no host by itself: no line in
+  // the log, and no word of the web server.
+  const server = http.createServer({ requireHostHeader: false, maxHeaderSize: 16384, requestTimeout: 15000, headersTimeout: 10000, keepAliveTimeout: 5000 }, (req, res) => {
     const from = clientKey(address(req)), at = busy.get(from) || 0, page = (status) => (world.vary ? serverPage(status) : { type: 'text/plain', body: '' });
     // Nobody gets more than a share of the places.
     const full = active >= cfg.maxActive ? 503 : at >= Math.max(4, cfg.maxActive / 5) ? 429 : 0;
@@ -237,6 +241,8 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
       .catch((e) => { console.error('request failed:', e); if (!res.headersSent) res.writeHead(500); res.end(); })
       .finally(() => { active--; const n = busy.get(from) - 1; if (n) busy.set(from, n); else busy.delete(from); });
   });
+  // The same goes for an expectation it does not know. The web server takes no notice of it.
+  server.on('checkExpectation', (req, res) => server.emit('request', req, res));
   server.maxConnections = cfg.maxActive * 8; // one that is turned away needs little
   server.on('connection', (socket) => { socket.trapConn = `${Date.now().toString(36)}-${++connections}`; });
   // Not HTTP at all, or broken on purpose: worth keeping, as it names the scanner.
