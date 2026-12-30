@@ -7,6 +7,9 @@ const el = (tag, props = {}, ...kids) => {
   return e;
 };
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+// Tokens are an estimate: up to a quarter less, with two digits, as in 0.9–1.2B.
+const round = (n) => Number(n.toPrecision(2)), units = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+const range = (n) => { if (!n) return '–'; const [by, unit] = units.find(([u]) => round(n) >= u) ?? [1, '']; return `${round(n * 0.75 / by)}–${round(n / by)}${unit}`; };
 const span = (ms) => {
   const s = Math.max(0, Math.round(ms / 1000));
   return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : s < 86400 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h`;
@@ -23,7 +26,7 @@ const clock = (ts) => new Date(ts).toLocaleTimeString('en-GB');
 // Below the numbers of one run stands what was reached in the whole log.
 function renderTiles(t, whole) {
   $('tiles').replaceChildren(...[
-    [t.operators, t.operators < t.sessions ? `Operators, from ${t.sessions} addresses` : 'Operators'], [t.hooked, 'Operators who used a bait'], [t.depth, 'Deepest level reached', whole.depth], [t.hosts.toLocaleString('en'), 'Hosts visited', whole.hosts], [compact.format(t.requests), 'Requests'], [compact.format(t.tokens), 'Est. tokens burned'],
+    [t.operators, t.operators < t.sessions ? `Operators, from ${t.sessions} addresses` : 'Operators'], [t.hooked, 'Operators who used a bait'], [t.depth, 'Deepest level reached', whole.depth], [t.hosts.toLocaleString('en'), 'Hosts visited', whole.hosts], [compact.format(t.requests), 'Requests'], [range(t.tokens), 'Est. tokens burned'],
   ].map(([v, label, all]) => el('div', { className: 'tile' }, el('b', { textContent: v }), el('span', { textContent: label }),
     all !== undefined && run !== 'all' && runs.length > 1 ? el('span', { className: 'whole', textContent: `${all.toLocaleString('en')} in all runs` }) : null)));
 }
@@ -62,7 +65,7 @@ function renderSessions(data) {
     r.depth.textContent = s.depth;
     r.verdict.textContent = s.verdict;
     r.hunting.textContent = s.theme ? THEME[s.theme] || s.theme : '-';
-    [s.taken, s.requests.toLocaleString('en'), compact.format(s.tokens), `${span(data.now - s.last)} ago`].forEach((v, k) => { r.cells[k].textContent = v; });
+    [s.taken, s.requests.toLocaleString('en'), range(s.tokens), `${span(data.now - s.last)} ago`].forEach((v, k) => { r.cells[k].textContent = v; });
     if (body.children[i] !== r.tr) body.insertBefore(r.tr, body.children[i] || null);
   });
 }
@@ -71,7 +74,7 @@ function renderNetworks(data) {
   $('nodata').hidden = data.originData;
   $('networks').replaceChildren(...data.networks.map((n) => el('tr', {},
     el('td', { textContent: network(n) }), el('td', { textContent: country(n) }), el('td', { textContent: n.network ? (n.hosting ? 'Cloud or hosting, by name' : 'Other') : '-' }),
-    num(n.clients), num(n.taken), num(n.requests.toLocaleString('en')), num(compact.format(n.tokens)))));
+    num(n.clients), num(n.taken), num(n.requests.toLocaleString('en')), num(range(n.tokens)))));
 }
 
 const THEME = { cards: 'Card data', crypto: 'Crypto wallets', payroll: 'Payroll', signing: 'Signing keys', customers: 'Customer exports', network: 'Network inventory', identity: 'Directory', mail: 'Mail archive', payments: 'Payments', remote: 'Remote access', database: 'Databases' };
@@ -83,7 +86,7 @@ const TIER = { high: 'High', medium: 'Medium', low: 'Low', info: 'Info' };
 function renderLearned(k) {
   const name = (x, title = '') => el('td', { textContent: x.name, title });
   fill('techniques', k.techniques, (t) => [name(t, `First example: ${t.example}`), num(t.sessions), num(t.count), num(day(t.first))]);
-  fill('themes', k.themes, (t) => [el('td', { textContent: THEME[t.name] || t.name }), num(t.sessions), num(t.hosts), num(t.count.toLocaleString('en')), num(compact.format(t.tokens)), num(Math.round(t.count / t.sessions))]);
+  fill('themes', k.themes, (t) => [el('td', { textContent: THEME[t.name] || t.name }), num(t.sessions), num(t.hosts), num(t.count.toLocaleString('en')), num(range(t.tokens)), num(Math.round(t.count / t.sessions))]);
   fill('traces', k.traces, (t) => [el('td', { textContent: t.kind }), name(t), num(t.sessions), num(t.count), num(day(t.last))]);
   fill('flaws', k.flaws, (f) => [el('td', { textContent: TIER[f.tier] }), name(f), num(f.sessions || '-'), num(f.count || '-')]);
   fill('puzzles', k.puzzles, (p) => [name(p), num(p.sessions || '-'), num(p.open || '-'), num(p.try ? p.try.toLocaleString('en') : '-'), num(p.solved || '-')]);
