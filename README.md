@@ -471,11 +471,13 @@ Visits to the landing page stay at Cloudflare and do not appear on the dashboard
   rules that apply to you.
 - `robots.txt` turns away search engines, and known crawlers get a 404.
 - Found a security problem in Trapman itself? Please [report it privately](https://github.com/colombo-77/trapman/security/advisories/new).
+  What counts as one is in [SECURITY.md](SECURITY.md).
 
 ## Ideas for later
 
 None of this is planned, so take whatever looks like fun. Pull requests are welcome, and so are small ones.
 Questions and half-finished thoughts fit in the [Discussions](https://github.com/colombo-77/trapman/discussions).
+The house rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **A bigger world**
 
@@ -519,4 +521,5 @@ with ARTEX or the people behind it, and we do not endorse it or recommend using 
 
 ## Licence
 
-[MIT](LICENSE)
+[Apache 2.0](LICENSE). Use it, change it and build on it, also at work. If you pass it on, keep the licence and the
+[NOTICE](NOTICE) file with the credit, and say which files you changed. Contributions come under the same licence.
