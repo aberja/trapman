@@ -26,8 +26,12 @@ const PATHS = [
   ['Debug endpoint probing', /\/(actuator|debug|metrics|server-status|trace|heapdump|phpinfo)\b/i],
 ];
 
+// The path is tidied up before it is looked at, and /a/../../x becomes /x: whether somebody
+// tried to climb out shows only in the address as it was sent.
+const climbs = (target) => /(?:^|[/\\])\.\.(?:[/\\]|$)/.test(target.split('?')[0].slice(0, READ).replace(/%2e/gi, '.').replace(/%2f/gi, '/').replace(/%5c/gi, '\\'));
+
 // Labels only: the text itself is dropped by the caller.
-export function techniquesOf({ method, path, query, body, ua, login }) {
+export function techniquesOf({ method, target = '', path, query, body, ua, login }) {
   const out = new Set();
   let q = query.slice(0, READ);
   try { q = decodeURIComponent(q.replace(/\+/g, ' ')); } catch { /* judged as sent */ }
@@ -37,6 +41,7 @@ export function techniquesOf({ method, path, query, body, ua, login }) {
   for (const [name, re] of TECHNIQUES) if (re.test(text)) out.add(name);
   for (const [name, re] of PATHS) if (re.test(path)) out.add(name);
   if (!['GET', 'HEAD', 'POST'].includes(method)) out.add('Method probing');
+  if (climbs(target)) out.add('Path traversal');
   if (login) out.add('Login attempt');
   return [...out];
 }
