@@ -19,7 +19,8 @@ const STEP_PAUSE = 3000, FIRST_CALL = 15000, GROWTH = 5400, FULL_CALL = 87000, G
 const ALL_HOSTS = 60000, ALL_RECENT = 40000, ALL_NOTES = 100000, KEPT = 5;
 // Dollars for a million tokens read, for a cheap model and for an expensive one: round
 // figures, and no price list. After AWAY milliseconds without a request somebody has left.
-const PRICES = [1, 5], AWAY = 10 * 60000;
+// The lower end of the range of tokens is this share of the estimate, as on the dashboard.
+const PRICES = [1, 5], AWAY = 10 * 60000, LOWER = 0.75;
 const notesOf = (s) => s.marks.size + s.traits.size + s.traces.size + s.prints.size + s.puzzles.size;
 const shorten = (c, n) => { for (const k of [...c.keys()].slice(n)) c.delete(k); };
 // For the map: circles drawn, from how many hosts on they are grouped and how many of
@@ -194,8 +195,9 @@ class Stats {
     }
     return by;
   }
-  // Dollars for so many tokens, with a cheap model and with an expensive one.
-  static cost(tokens) { return PRICES.map((p) => Number(((tokens / 1e6) * p).toFixed(4))); }
+  // Dollars, from the lower end of the range with a cheap model to the upper end with an
+  // expensive one.
+  static cost(tokens) { return PRICES.map((p, i) => Number((((i ? tokens : tokens * LOWER) / 1e6) * p).toFixed(4))); }
 
   summary(s) {
     let visited = s.gone || 0;
@@ -327,7 +329,7 @@ class Stats {
     const sessions = [...this.sessions.values()].reverse().map((s) => ({ ...this.summary(s), depth: levels.get(s.sid), tokens: Stats.tokens(s, hooked.has(s.sid)) }));
     const sum = (k) => sessions.reduce((a, s) => a + s[k], 0);
     return {
-      totals: { sessions: sessions.length, operators: sessions.length - operators.reduce((n, o) => n + o.sids.length - 1, 0), hooked: sessions.filter((s) => s.taken && !tied.has(s.sid)).length + operators.filter((o) => o.taken).length, requests: sum('requests'), tokens: sum('tokens'), cost: Stats.cost(sum('tokens')), busy: sum('busy'), blocked: sum('blocked'), ...this.reach(levels) },
+      totals: { sessions: sessions.length, operators: sessions.length - operators.reduce((n, o) => n + o.sids.length - 1, 0), hooked: sessions.filter((s) => s.taken && !tied.has(s.sid)).length + operators.filter((o) => o.taken).length, requests: sum('requests'), tokens: sum('tokens'), cost: Stats.cost(sum('tokens')), busy: sessions.reduce((n, s) => n + (hooked.has(s.sid) ? s.busy : 0), 0), blocked: sum('blocked'), ...this.reach(levels) },
       operators,
       networks: this.networks(hooked), learned: { ...learned, themes: learned.themes.map((t) => ({ ...t, tokens: Math.round(themes.get(t.name) ?? 0) })) },
       sessions: sessions.slice(0, 200),

@@ -166,8 +166,10 @@ linked. A web proxy in front reorders headers, so every client then gets a simil
 - **Same operator.** Addresses that share a token, a cookie or a callback address are combined into one operator, with
   joint numbers in which a host counts once. A visitor that switches its VPN stays one visitor, as long as it takes
   something along. Likeness never combines: "behaves like" compares tools, techniques and guesses.
-- **What it cost them.** The estimated tokens in dollars, at $1 and at $5 a million, and the time they were kept busy.
-  Both are rough and rather too low: a model that reads its context again on every turn pays more.
+- **What it cost them.** For visitors who used a bait: the estimated tokens in dollars, from a cheap model at $1 a
+  million to an expensive one at $5, and the time they were kept busy. Both are rough. Text that a model reads again is
+  often billed for less, a plain script pays nothing, and two addresses used at once count their time twice. A visitor
+  who keeps changing address gets figures that are too low.
 - **Learned over time.** Which hunt keeps visitors busy, techniques tried, which bait gets used and how fast, and what visitors look for
   that the maze lacks. Rebuilt from the log at each start; as JSON on `http://localhost:9091/api/learned`.
   By default the maze does not change itself: new bait is your decision.
