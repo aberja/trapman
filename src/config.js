@@ -10,7 +10,12 @@ function number(env, key, def, min, max) {
   return n;
 }
 
+// "true" used to count as off without a word. It is refused and not taken for a 1, as
+// that would turn a running maze into another one.
+const SWITCHES = ['TRAP_TRUST_PROXY', 'TRAP_CAPTURE', 'TRAP_ADAPT', 'TRAP_COMPACT', 'TRAP_FIREWALL'];
+
 export function loadConfig(env = process.env) {
+  for (const key of SWITCHES) if (!/^(1|0|false|no|off)?$/i.test(env[key] ?? '')) throw new Error(`${key} must be 1, or empty for off`);
   const dataDir = env.TRAP_DATA_DIR || 'data';
   const port = number(env, 'TRAP_PORT', 8088, 0, 65535);
   const domain = (env.TRAP_DOMAIN || 'tarnwick.localhost').toLowerCase();
