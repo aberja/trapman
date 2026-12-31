@@ -540,3 +540,5 @@ with ARTEX or the people behind it, and we do not endorse it or recommend using 
 Copyright 2026 Champike Munasinghe, [Apache 2.0](LICENSE). Use it, change it and build on it, also at work. If you pass
 it on, keep the licence and the [NOTICE](NOTICE) file with the credit, and say which files you changed. Contributions
 come under the same licence.
+
+Built with Claude Opus 5.6 and Sonnet 5.6 as sidekicks.
