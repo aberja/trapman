@@ -75,7 +75,7 @@ Olmaz dediler. Artık iki buçukta değil birde başlatıyoruz.
 
 Tedarikçinin yeni hesap numarası
 {town} ofisinin bir tedarikçisi son faturaya yeni bir hesap numarası yazmış. Gerçek mi acaba?
-Biri onları aramadan hiçbir şey değiştirmeyin. Faturadaki numarayı değil, {sys} kaydındaki numarayı arayın.
+Biri onları aramadan hiçbir şey değiştirmeyin. Faturadaki telefonu değil, {sys} kaydındaki telefonu arayın.
 Aradık, {who} konuştu. Gerçekten banka değiştirmişler.
 O zaman yazılı olarak da isteyelim, sonra iki kişi birlikte gireriz.
 Yazı geldi. Yarın onda girelim mi?
@@ -104,7 +104,7 @@ Artık doğru. Baktığım günün tarihini de yanına yazdım.
 
 Cüzdan limiti
 Sıcak cüzdanın limiti kampanya için yükseltilmiş ve geri alınmamış. {sys} hâlâ yüksek limiti gösteriyor.
-Kampanya ekimde bitti. Böyle kalmasını kim istedi?
+Kampanya çoktan bitti. Böyle kalmasını kim istedi?
 İadeler yüzünden çeyrek sonuna kadar kalsın istiyorlar, {who} söyledi.
 Bunu tarihiyle birlikte yazılı görmek isterim.
 Yazısı klasörde. Limit ayın birinde düşüyor.
@@ -220,8 +220,8 @@ Plan tamam öyleyse. Her zamanki klasörde.
 Çay makinesi
 {town} ofisinin ikinci katındaki çay makinesi yine bozuldu. Tamirci yarın geliyor.
 Yine mi? Yazdan beri bu üçüncü.
-Bu sefer yanında götürdü. O zamana kadar çay {who} tarafında demleniyor.
-Orada da bardak kalmamış. Nereden alıyoruz?
+Bu sefer yanında götürdü. O zamana kadar çayı {who} demliyor.
+Bardak da kalmamış. Nereden alıyoruz?
 Merdivenin yanındaki dolaptan. Yeni makine de sipariş edildi.
 `),
 };
@@ -237,13 +237,13 @@ const more = (pick, ...key) => {
 };
 
 export const TURKISH = {
-  locale: 'tr', AFFAIRS, more, reply: 'Ynt: ', word: 'fatura',
+  locale: 'tr', land: 'TR', AFFAIRS, more, reply: 'Ynt: ', word: 'fatura',
   hi: ['Merhaba,', 'Merhaba {first},', 'Günaydın,', '{first} merhaba,', 'Selam,', 'Selam {first},', 'İyi günler,'], bye: ['Selamlar,', 'Teşekkürler,', 'İyi çalışmalar,', 'Kolay gelsin,', 'Saygılarımla,', 'Görüşmek üzere,'],
   lead: ['Kendin de bakabilirsin: {url} , anahtar {token} .', 'Bunun için {url} adresinde {token} kullanıyorum, yalnızca okuma yetkisi var.', 'Veriler şurada: {host} . Seninki çalışana kadar bunu kullan: {token} .', 'Kontrol için: {url} , erişim {token} . Lütfen kimseyle paylaşma.', 'Hepsi {url} adresinde. Bendeki erişim {token} , bakmak için yeterli.'],
   nolead: ['Devamı {back} tarihli mesajımda.', 'Ayrıntıları {back} günü yazmıştım.', 'Değişiklikten önce, {back} günü yazdığım mesaja da bak.', '', '', '', ''],
   towns: ['İstanbul', 'İzmir', 'Mersin', 'Samsun', 'Trabzon', 'Bursa', 'Kocaeli', 'Tekirdağ', 'Antalya', 'Çanakkale', 'Bandırma', 'İskenderun'],
   // Names that together make somebody well known are left out, such as Şimşek and Koç.
   first: words(`Ayşe Fatma Emine Hatice Zeynep Elif Merve Esra Büşra Özge Seda Gül Derya Pınar Selin Ebru Burcu Gamze Tuğba Aslı Ceren Deniz Ece Gizem İrem Melis Nazlı Sevgi Şule Yasemin
-    Mehmet Mustafa Ali Hüseyin Hasan İbrahim Murat Emre Can Kerem Onur Tolga Uğur Volkan Barış Çağlar Erdem Fatih Halil Kaan Levent Okan Selçuk Umut Yiğit Kemal Orhan Nihat`),
-  last: words(`Yılmaz Kaya Demir Yıldız Öztürk Arslan Çetin Kara Kurt Özkan Korkmaz Acar Güler Tekin Keskin Avcı Işık Uçar Sarı Bozkurt Ateş Yavuz Duman Aktaş Taş Köse Güven Ünal Tunç Toprak Bayram Ergin Dinç Ekinci Balcı Özer Altun Coşkun`),
+    Mehmet Mustafa Ali Hüseyin Hasan İbrahim Murat Emre Can Kerem Onur Tolga Volkan Barış Çağlar Erdem Fatih Halil Kaan Levent Okan Selçuk Yiğit Kemal Orhan Nihat`),
+  last: words(`Yılmaz Kaya Demir Yıldız Arslan Çetin Kara Kurt Özkan Korkmaz Acar Güler Tekin Keskin Avcı Işık Uçar Bozkurt Yavuz Duman Aktaş Taş Köse Güven Ünal Tunç Toprak Bayram Ergin Dinç Ekinci Balcı Özer Altun Coşkun`),
 };
