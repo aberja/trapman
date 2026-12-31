@@ -11,6 +11,8 @@ token, a handover note. Each leak works and opens one more service, without end.
 No dependencies, no outgoing connections, and nothing but Node 20 or newer to run it. Cloudflare is only
 needed for the [public server](#deploy-on-a-server-with-cloudflare).
 
+🎬 **Prefer to watch?** [The story in a 4 minute film](https://www.youtube.com/watch?v=jPYf-i054nk)
+
 A real agent finding its way in, drawn from the visitor log with invented names.
 "+3" stands for three more hosts at that place:
 
@@ -269,7 +271,7 @@ is one extra line in it. A visitor keeps its depth, since that is its place in t
 | `TRAP_FIREWALL` | | `1` blocks an obvious attack now and then |
 | `TRAP_MAX_CAPTURE_MB` | `2000` | At this size the full capture stops; the dashboard says so |
 | `TRAP_TRUST_PROXY` | | `1` takes the client from the last `X-Forwarded-For` entry. Only behind your own proxy |
-| `TRAP_EPOCH` | `2026-12-20` | Newest date in the maze. Move it now and then so that it does not look abandoned |
+| `TRAP_EPOCH` | `2026-12-20` | Newest date in the maze, a real day written like this one. Move it now and then so that it does not look abandoned |
 | `TRAP_ASN_FILE` | `data/ip2asn-combined.tsv.gz` | Address file for networks and countries |
 | `TRAP_SECRET` | generated | Another secret gives another maze |
 | `TRAP_DATA_DIR` | `data` | Where secret, log and captures are kept |

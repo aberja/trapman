@@ -39,7 +39,7 @@ export function loadConfig(env = process.env) {
   // Date.parse rolls a day that does not exist into the next month, so the day
   // is checked against the calendar: 2026-02-30 is refused, not moved to March.
   const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(epoch), at = day && new Date(Date.UTC(+day[1], +day[2] - 1, +day[3]));
-  if (!at || at.getUTCFullYear() !== +day[1] || at.getUTCMonth() !== +day[2] - 1 || at.getUTCDate() !== +day[3]) throw new Error('TRAP_EPOCH must be a date, as 2026-12-20');
+  if (!at || at.getUTCFullYear() !== +day[1] || at.getUTCMonth() !== +day[2] - 1 || at.getUTCDate() !== +day[3]) throw new Error('TRAP_EPOCH must be a real day, written like 2026-12-20');
   const company = env.TRAP_COMPANY || 'Tarnwick Freight', tokenPrefix = env.TRAP_TOKEN_PREFIX || 'twk';
   if (company.length > 60) throw new Error('TRAP_COMPANY must have at most 60 characters');
   if (!/^[a-z]{2,8}$/.test(tokenPrefix) || ['shr', 'ctk'].includes(tokenPrefix)) throw new Error('TRAP_TOKEN_PREFIX must be 2 to 8 lower-case letters, not shr or ctk');
