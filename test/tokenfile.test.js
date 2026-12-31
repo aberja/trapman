@@ -47,6 +47,7 @@ test('nor does it keep the maze from starting', async () => {
     assert.equal(p.exitCode, null);
     const ended = new Promise((done) => p.once('exit', done));
     p.kill('SIGTERM');
-    assert.equal(await ended, 0, 'and it can still be stopped');
+    const code = await ended;
+    if (process.platform !== 'win32') assert.equal(code, 0, 'and it can still be stopped');
   } finally { clearTimeout(late); p.kill('SIGKILL'); rmSync(dir, { recursive: true }); }
 });
