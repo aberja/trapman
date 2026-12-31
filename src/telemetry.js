@@ -425,6 +425,7 @@ export class Telemetry {
     this.dir = dir; this.maxLogBytes = maxLogBytes;
     this.file = dir && join(dir, 'events.jsonl');
     this.logBytes = 0; this.logFull = false; this.logError = null;
+    this.torn = false; this.gaps = false; // half a line at the end; requests that are not in the log
     this.queue = []; this.writing = null; this.missed = null;
     this.reset([]);
   }
@@ -448,7 +449,7 @@ export class Telemetry {
     if (!existsSync(this.file)) return;
     // It holds addresses of visitors: a log from an older version becomes private too.
     await chmod(this.file, 0o600).catch(() => {});
-    await endLine(this.file).catch((e) => { this.logError = e.code || String(e); });
+    await endLine(this.file).catch((e) => { this.logError = e.code || String(e); this.torn = true; });
     this.logBytes = (await stat(this.file)).size;
     await this.replay(this.logBytes, this.restore);
   }
@@ -471,7 +472,7 @@ export class Telemetry {
     const line = `${JSON.stringify(of)}\n`, ev = JSON.parse(line);
     this.apply(ev);
     this.missed?.push(ev);
-    if (this.file && this.logBytes + Buffer.byteLength(line) > this.maxLogBytes) { this.logFull = true; return; }
+    if (this.file && this.logBytes + Number(this.torn) + Buffer.byteLength(line) > this.maxLogBytes) { this.logFull = this.gaps = true; return; }
     this.append(line);
   }
   append(line) {
@@ -480,11 +481,27 @@ export class Telemetry {
     this.queue.push(line);
     this.writing ??= this.drain();
   }
+  // What is in the file, and what is still on its way there.
+  async measure(batch = '') {
+    const size = await stat(this.file).then((s) => (s.isFile() ? s.size : 0), (e) => { if (e.code === 'ENOENT') return 0; throw e; });
+    this.logBytes = this.queue.reduce((n, line) => n + Buffer.byteLength(line), size + Buffer.byteLength(batch));
+    return size;
+  }
   async drain() {
     await null;
     while (this.queue.length) {
       const batch = this.queue.splice(0).join('');
-      try { await appendFile(this.file, batch, { mode: 0o600 }); this.logError = null; } catch (e) { this.logError = e.code || String(e); }
+      try {
+        if (this.torn) { await endLine(this.file); await this.measure(batch); this.torn = false; }
+        await appendFile(this.file, batch, { mode: 0o600 });
+        this.logError = null;
+      } catch (e) {
+        this.logError = e.code || String(e);
+        this.gaps = true;
+        // What did not get to the disk takes no space there: the log goes on as soon as it can.
+        this.torn = await this.measure().catch(() => { this.logBytes -= Buffer.byteLength(batch); }) !== 0;
+        this.logFull = false;
+      }
     }
     this.writing = null;
   }
@@ -505,7 +522,7 @@ export class Telemetry {
     if (this.runs.length >= MAX_RUNS) throw new Error(`There are ${MAX_RUNS} runs already`);
     const now = Date.now(), past = from !== undefined && from !== null;
     if (past && (!Number.isSafeInteger(from) || from < 1 || from > now)) throw new Error('The start must be in the past');
-    if (past && (this.logFull || !this.file)) throw new Error('Only possible while everything is in the log');
+    if (past && (this.gaps || !this.file)) throw new Error('Only possible while everything is in the log');
     if (this.runs.some((r) => r.from === (past ? from : now))) throw new Error('A run starts at that moment already');
     const mark = { id: `r${now.toString(36)}`, name: String(name || '').trim().slice(0, 60) || `Run ${this.runs.length + 1}`, from: past ? from : now };
     this.append(`${JSON.stringify({ ts: now, run: mark })}\n`);
@@ -514,6 +531,7 @@ export class Telemetry {
     try {
       while (this.writing) await this.writing;
       if (this.logError) throw new Error(`The log cannot be written: ${this.logError}`);
+      if (this.gaps) throw new Error('Only possible while everything is in the log');
       await this.replay(this.logBytes);
     } finally { this.starting = false; }
     return mark;

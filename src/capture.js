@@ -11,7 +11,7 @@ async function needsLineBreak(file) {
 // A crash can leave half a line at the end of a log. It gets its line break, or else
 // the next line would be stuck to it and lost as well.
 export async function endLine(file) {
-  const f = await open(file, 'a+');
+  const f = await open(file, 'a+', 0o600);
   try {
     if (!(await needsLineBreak(f))) return 0;
     await f.appendFile('\n');

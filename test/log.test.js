@@ -140,3 +140,84 @@ test('a partial capture write keeps its bytes and the next line is readable', as
   assert.equal(capture.state().bytes, maxBytes);
   assert.equal(capture.state().error, null);
 });
+
+test('the event log goes on after a failed write, and says what is missing', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-')), file = join(dir, 'events.jsonl');
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const ev = { ts: 1, sid: 'x', ip: '10.0.0.1', method: 'GET', host: 'a', path: '/one', status: 200 }, size = Buffer.byteLength(`${JSON.stringify(ev)}\n`);
+  const log = new Telemetry({ dir, maxLogBytes: size, origins: new Origins() });
+  await log.load();
+  await mkdir(file); // nothing can be written to it
+  log.record(ev);
+  log.record(ev);
+  assert.equal(log.logFull, true);
+  await log.writing;
+  assert.ok(log.logError);
+  await rmdir(file);
+  log.record(ev);
+  await log.writing;
+  assert.deepEqual(parsed(await readFile(file, 'utf8')), [ev]);
+  assert.deepEqual([log.logBytes, log.logFull, log.logError], [size, false, null]);
+  // A run in the past is counted again from the log, and two requests are not in it.
+  await assert.rejects(log.startRun({ from: 1 }), /everything is in the log/);
+});
+
+test('half a line from a failed write does not take the next one with it', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-')), file = join(dir, 'events.jsonl'), append = fs.appendFile;
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const mocked = t.mock.method(fs, 'appendFile', async (f, data, options) => { await append(f, data.slice(0, 10), options); throw Object.assign(new Error('disk full'), { code: 'ENOSPC' }); });
+  syncBuiltinESMExports();
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  const ev = { ts: 1, sid: 'x', ip: '10.0.0.1', method: 'GET', host: 'a', path: '/one', status: 200 }, max = 10 + 1 + Buffer.byteLength(`${JSON.stringify(ev)}\n`);
+  const log = new Telemetry({ dir, maxLogBytes: max, origins: new Origins() });
+  await log.load();
+  log.record(ev);
+  await log.writing;
+  assert.deepEqual([log.logBytes, log.logError], [10, 'ENOSPC']);
+  mocked.mock.restore();
+  syncBuiltinESMExports();
+  log.record({ ...ev, path: '/one1' }); // one byte too long, with the line break that is missing
+  assert.equal(log.logFull, true);
+  log.record(ev);
+  await log.writing;
+  const text = await readFile(file, 'utf8');
+  assert.deepEqual(parsed(text), [ev]);
+  assert.deepEqual([Buffer.byteLength(text), log.logBytes], [max, max]);
+});
+
+test('a request that is lost while a run in the past is started stays in the numbers', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-')), append = fs.appendFile;
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  const ev = { ts: Date.now() - 1000, sid: 'x', ip: '10.0.0.1', method: 'GET', host: 'a', path: '/one', status: 200 };
+  const log = new Telemetry({ dir, maxLogBytes: 1e6, origins: new Origins() });
+  await log.load();
+  let calls = 0;
+  t.mock.method(fs, 'appendFile', async (...args) => { if (calls++) return append(...args); log.record(ev); throw Object.assign(new Error('disk full'), { code: 'ENOSPC' }); });
+  syncBuiltinESMExports();
+  log.record(ev);
+  await assert.rejects(log.startRun({ from: ev.ts - 1000 }), /everything is in the log/);
+  assert.equal(log.logError, null); // the next request was written
+  assert.equal(log.sessions.get('x').requests, 2);
+});
+
+test('the event log also goes on when nothing about the file could be read', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-')), file = join(dir, 'events.jsonl');
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  const ev = { ts: 1, sid: 'x', ip: '10.0.0.1', method: 'GET', host: 'a', path: '/one', status: 200 }, size = Buffer.byteLength(`${JSON.stringify(ev)}\n`);
+  const log = new Telemetry({ dir, maxLogBytes: size * 3, origins: new Origins() });
+  await log.load();
+  log.record(ev);
+  await log.writing;
+  const denied = async () => { throw Object.assign(new Error('denied'), { code: 'EACCES' }); }, mocks = ['appendFile', 'stat', 'open'].map((f) => t.mock.method(fs, f, denied));
+  syncBuiltinESMExports();
+  for (let i = 0; i < 5; i++) { log.record(ev); await log.writing; }
+  assert.equal(log.logError, 'EACCES');
+  for (const m of mocks) m.mock.restore();
+  syncBuiltinESMExports();
+  log.record(ev);
+  await log.writing;
+  assert.deepEqual(parsed(await readFile(file, 'utf8')), [ev, ev]);
+  assert.deepEqual([log.logBytes, log.logFull, log.logError], [size * 2, false, null]);
+});
