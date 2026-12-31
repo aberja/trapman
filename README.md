@@ -105,7 +105,7 @@ flowchart TB
 
 A session is one IP address (one /64 for IPv6). `data/events.jsonl` holds one line per request:
 path, names of the query parameters, user agent, recognised techniques and the traces below. Request bodies and
-query values are checked in memory and dropped, unless you turn on the full capture.
+query values are checked in memory and dropped, unless the [full capture](#full-capture) is on.
 
 ## Architecture
 
@@ -382,6 +382,11 @@ It asks for:
 The answers go to `/etc/trapman.env`. The script installs the packages and Node, gets the certificate, creates
 the `trapman` service and nginx site, and checks that the maze answers and cannot reach out. It can be run
 again; answers, secret and log are kept.
+
+**Personal data.** The setup turns the [full capture](#full-capture) on. It stores IP addresses and what visitors send,
+and nothing deletes the files for you, so decide how long you keep them. To turn it off, set `TRAP_CAPTURE=0` in
+`/etc/trapman.env` and run `sudo systemctl restart trapman`. The files it has already written stay, and
+`data/events.jsonl` still records IP addresses.
 
 **Starting afresh.** The same secret always gives the same network, so a second test finds the same hosts and records.
 For a new one:
