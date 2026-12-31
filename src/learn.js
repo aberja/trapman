@@ -82,6 +82,13 @@ export const stepsUp = (request) => climbs(request.target) && !leaves(request.ta
 // kinds are not looked for there: ordinary headers are full of quotes and semicolons.
 export const headerAttacks = (headers) => (LOOKUP.test(Object.values(headers).join('\n').slice(0, READ)) ? ['Log4Shell'] : []);
 
+// Headers that no browser sends. They try to get past a rule: another address than the one
+// checked, another method, or a visitor who claims to be the machine itself. Only the first
+// entry of a list counts, as the last ones may come from a proxy of our own.
+const REWRITE = /^x-(?:original-url|rewrite-url|override-url|http-method(?:-override)?|method-override)$/, CLAIM = /^(?:forwarded|client-ip|true-client-ip|cf-connecting-ip|cluster-client-ip|x-(?:forwarded-for|real-ip|client-ip|remote-ip|remote-addr|originating-ip|custom-ip-authorization|cluster-client-ip|forwarded-host|host))$/;
+const ITSELF = /^(?:for=)?"?\[?(?:127\.\d{1,3}\.\d{1,3}\.\d{1,3}|localhost|::1|0\.0\.0\.0)(?![\w.-])/i;
+export const sidesteps = (headers) => (Object.entries(headers).some(([name, value]) => REWRITE.test(name) || (CLAIM.test(name) && ITSELF.test(String(value).trim()))) ? ['Access control bypass'] : []);
+
 export function baitSource(role, path) {
   if (path === '/.git/config') return 'Exposed .git/config';
   if (path === '/.env') return 'Environment file';
