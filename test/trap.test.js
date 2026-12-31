@@ -6,6 +6,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadConfig } from '../src/config.js';
 import { startApp } from '../src/app.js';
 import { clientKey } from '../src/trap.js';
@@ -370,7 +371,7 @@ test('the dashboard opens with the token only', async () => {
     const token = own.access.issue();
     assert.match(token, /^[\w-]{32}$/);
     assert.ok(!readFileSync(join(d, 'dashboard-token'), 'utf8').includes(token), 'only a hash is kept');
-    assert.equal(statSync(join(d, 'dashboard-token')).mode & 0o777, 0o600);
+    if (process.platform !== 'win32') assert.equal(statSync(join(d, 'dashboard-token')).mode & 0o777, 0o600);
     assert.match((await ask('/')).text, /Dashboard token[^]*sudo node src\/token\.js/, 'it says how to get one');
     for (const wrong of ['', 'x', `${token}x`, null, { a: 1 }]) assert.equal((await login(wrong)).status, 401);
     assert.equal((await login(token, 'http://evil.test')).status, 403);
@@ -385,7 +386,7 @@ test('the dashboard opens with the token only', async () => {
     await shut(later);
     assert.equal(own.access.allows(cookie, Date.now() + 31 * 86400000), false);
     // The command makes a new token while the service runs, and the old cookie is void.
-    const out = execFileSync(process.execPath, [new URL('../src/token.js', import.meta.url).pathname], { env: { ...process.env, TRAP_DATA_DIR: d }, encoding: 'utf8' });
+    const out = execFileSync(process.execPath, [fileURLToPath(new URL('../src/token.js', import.meta.url))], { env: { ...process.env, TRAP_DATA_DIR: d }, encoding: 'utf8' });
     await shut(cookie);
     assert.equal((await login(token)).status, 401);
     assert.equal((await login(/^  ([\w-]{32})$/m.exec(out)[1])).status, 204);
