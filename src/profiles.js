@@ -83,4 +83,37 @@ const GAMES = {
   invoice: (a, b) => `Game keys, shops in ${a} and ${b}`, register: 'Accounts are for partner shops and are opened by your account manager.',
 };
 
-export const PROFILES = { freight: FREIGHT, payments: PAYMENTS, games: GAMES };
+// Promises nothing to a real person who comes by: no patients, no emergencies, referrals
+// from practices only. A referral names a department and never a person.
+const HOSPITAL = {
+  headline: 'Planned care in our own clinics', intro: 'Diagnostics and planned surgery for 640 partner practices in 14 countries. Referrals come from partner practices only: there is no emergency department, and no appointments are made on this site.',
+  services: ['Referrals from partner practices', 'Imaging', 'Laboratory tests', 'Planned surgery'],
+  teams: ['Nursing', 'Radiology', 'Billing', 'Platform', 'Laboratory', 'Data', 'Support', 'Integrations', 'Pharmacy'],
+  systems: ['billing', 'referral', 'imaging', 'theatre', 'ward', 'invoicing', 'labresults', 'ledger', 'rostering', 'partner', 'formulary', 'scheduling'],
+  themes: {
+    cards: { tease: ['The card vault for the settlement run', 'Stored cards of the practice accounts'] },
+    signing: { tease: ['The signing keys for the ward app', 'The release notary and its key store'] },
+    customers: { words: ['crm', 'contracts', 'practices', 'leads'], tease: ['The full practice export', 'Contract prices of the ten largest practices'], record: (w, l, n) => ({ segment: w.pick(['group practices', 'specialists', 'general practice', 'insurers'], l, 'seg', n), rows: 40 + w.int(260, l, 'rows', n), columns: ['practice', 'contact', 'phone', 'contract_value', 'discount'], requested_by: w.one(l, 'req', n).login }) },
+  },
+  apps: ['ward-app', 'imaging-viewer', 'infusion-fw', 'updater'],
+  lookup: { path: '/referrals', title: 'Referral status', file: 'referrals' }, ref: 'RH', item: 'referral', type: 'Referral', api: 'Send referrals and follow them from your own practice system.',
+  record: (w, label, id) => ({
+    status: w.pick(['received', 'scheduled', 'on_hold', 'closed'], label, 'st', id), department: w.pick(['imaging', 'laboratory', 'orthopaedics', 'cardiology', 'eye surgery'], label, 'dp', id), site: w.city(label, 'si', id), priority: w.pick(['routine', 'routine', 'soon'], label, 'pr', id), attachments: w.int(9, label, 'at', id),
+  }),
+  line: (r) => `${r.department} in ${r.site}`, columns: ['department', 'site'],
+  // With TRAP_COMPACT=1 the status follows the age: at least and at most so many hours in each step.
+  course: { steps: [['received', 4, 60], ['scheduled', 48, 500]], held: ['on_hold', 12, 160], end: 'closed' },
+  news: ['New imaging rooms in', 'Laboratory times change in', 'Ward works in', 'Referral forms change for'], newsEnd: 'Referrals already sent are not affected.',
+  // Nobody shall read here where urgent cases are taken, or that a test is paid for.
+  unsaid: ['Holiday times in', 'Test payments from'],
+  papers: ['Invoice', 'Referral summary', 'Laboratory statement', 'Delivery note'], paper: (city, n, ref) => `Belongs to referral ${ref}.`,
+  sites: ['clinic', 'office', 'laboratory', 'data centre'], managers: 'clinic-managers',
+  people: 'Contracts of the clinic managers', peopleStory: 'the contracts for the clinic managers are signed.',
+  daily: { words: ['meeting', 'lunch', 'holiday', 'roster'], subject: ['Roster times next week', 'Infusion pump inspection', 'Parking during the works'] },
+  dailyStory: (town, who, sys) => [`the roster for ${town} closes at 16:30 from next week. Wishes that arrive later go into the next one. Please tell the wards, last time only half of them knew.`, `the inspection of the infusion pumps is on Tuesday. Two of them in ${town} have no papers. ${who} is looking for them in the archive of ${sys}.`],
+  accounts: ['operations', 'payroll', 'equipment leasing', 'treasury'], payees: ['Medical Supplies', 'Laundry', 'Catering', 'Imaging Services'],
+  client: 'practice', clients: ['Dental', 'Family Care', 'Eye Care', 'Sports Care'], buyers: ['Care', 'Health', 'Practices', 'Diagnostics'], billed: ['Dental', 'Family Care', 'Eye Care', 'Health', 'Sports Care'],
+  invoice: (a, b) => `Diagnostics, clinics ${a} and ${b}`, register: 'Accounts are for partner practices and are opened by your contact at the clinic.',
+};
+
+export const PROFILES = { freight: FREIGHT, payments: PAYMENTS, games: GAMES, hospital: HOSPITAL };
