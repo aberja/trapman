@@ -451,6 +451,7 @@ export class Telemetry {
     await chmod(this.file, 0o600).catch(() => {});
     await endLine(this.file).catch((e) => { this.logError = e.code || String(e); this.torn = true; });
     this.logBytes = (await stat(this.file)).size;
+    if (this.logBytes >= this.maxLogBytes) this.logFull = true;
     await this.replay(this.logBytes, this.restore);
   }
   async replay(end, also = null) {
@@ -472,14 +473,17 @@ export class Telemetry {
     const line = `${JSON.stringify(of)}\n`, ev = JSON.parse(line);
     this.apply(ev);
     this.missed?.push(ev);
-    if (this.file && this.logBytes + Number(this.torn) + Buffer.byteLength(line) > this.maxLogBytes) { this.logFull = this.gaps = true; return; }
-    this.append(line);
+    if (!this.append(line)) this.gaps = true;
   }
+  // The only way into the log: nothing is queued past the limit.
   append(line) {
-    if (!this.file) return;
-    this.logBytes += Buffer.byteLength(line);
+    if (!this.file) return true;
+    const bytes = Buffer.byteLength(line);
+    if (this.logBytes + Number(this.torn) + bytes > this.maxLogBytes) { this.logFull = true; return false; }
+    this.logBytes += bytes;
     this.queue.push(line);
     this.writing ??= this.drain();
+    return true;
   }
   // What is in the file, and what is still on its way there.
   async measure(batch = '') {

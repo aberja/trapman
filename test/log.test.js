@@ -27,6 +27,25 @@ test('the event log limit counts UTF-8 bytes', async (t) => {
   assert.equal(log.sessions.get(event.sid).requests, 2);
 });
 
+test('no write path goes past the event log limit', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const file = join(dir, 'events.jsonl');
+  const event = { ts: Date.now(), sid: '0a0b0c0d', ip: '192.0.2.1', ua: 'curl/8', method: 'GET', host: 'api', path: '/', status: 200, bytes: 1, auth: false };
+  const line = `${JSON.stringify(event)}\n`;
+  const maxLogBytes = Buffer.byteLength(line) + 10;
+  const log = new Telemetry({ dir, maxLogBytes, origins: new Origins() });
+  await log.load();
+  log.record(event);
+  // The path that adapt.write uses is the same gate.
+  assert.equal(log.append(`${JSON.stringify({ ts: event.ts, adapt: { pin: 'www', lean: null } })}\n`), false);
+  assert.equal(log.logFull, true);
+  await log.writing;
+  const text = await readFile(file, 'utf8');
+  assert.equal(text, line);
+  assert.ok(Buffer.byteLength(text) <= maxLogBytes);
+});
+
 test('a line cut off by a crash does not take the next one with it', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'trapman-')), file = join(dir, 'events.jsonl');
   const open = async () => { const t = new Telemetry({ dir, maxLogBytes: 1e6, origins: new Origins() }); await t.load(); return t; };
