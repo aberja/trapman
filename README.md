@@ -541,4 +541,4 @@ Copyright 2026 Champike Munasinghe, [Apache 2.0](LICENSE). Use it, change it and
 it on, keep the licence and the [NOTICE](NOTICE) file with the credit, and say which files you changed. Contributions
 come under the same licence.
 
-Built with Claude Opus 5.6 and Sonnet 5.6 as sidekicks.
+I built this with my trusted sidekicks Claude Opus 5.6 and Sonnet 5.6.
