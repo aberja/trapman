@@ -33,6 +33,15 @@ export function clientKey(ip) {
 // ordinary web server, the website answers them, and its links name the rest.
 const byAddress = (h) => !h || /^(\d{1,3}(\.\d{1,3}){3}|\[[0-9a-f:.]+\])(:\d{1,5})?$/i.test(h);
 
+// GET http://somebody-else.example/ asks whether this is an open proxy. A full address of our
+// own is in order, and so is one by number, when the request names the same one as its host.
+function elsewhere(req, url, base) {
+  if (!/^[a-z][a-z\d+.-]{0,20}:\/\//i.test(req.url) || !url.hostname) return false;
+  const name = url.hostname.replace(/\.$/, ''), own = base.replace(/:\d+$/, '');
+  if (name === own || name.endsWith(`.${own}`)) return false;
+  return !(byAddress(url.host) && url.host === String(req.headers.host || '').toLowerCase().replace(/:80$/, ''));
+}
+
 // What the web server says to a request it cannot read, with TRAP_COMPACT=1.
 function unreadable(code) {
   const why = code === 'HPE_HEADER_OVERFLOW' ? 'Request Header Or Cookie Too Large' : '';
@@ -173,6 +182,7 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
       }
     }
 
+    if (free && !out.skip && elsewhere(req, url, world.base)) techniques.push('Open proxy probing');
     if (v && free && !out.skip) stray = strayIn(req, url, path, sent, [sid, issuer]);
 
     // Short, random and unrelated to the page size: slow answers that grow with
