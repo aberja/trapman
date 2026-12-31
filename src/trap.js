@@ -234,6 +234,13 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
     }
   }
 
+  // Requests still reading a body or waiting out their delay when the server is closed.
+  // They finish afterwards, and their line in the log and capture still belongs to them.
+  const inflight = new Set();
+  async function drain() {
+    while (inflight.size) await Promise.allSettled([...inflight]);
+  }
+
   // Without this setting Node answers a request that names no host by itself: no line in
   // the log, and no word of the web server.
   const server = http.createServer({ requireHostHeader: false, maxHeaderSize: 16384, requestTimeout: 15000, headersTimeout: 10000, keepAliveTimeout: 5000 }, (req, res) => {
@@ -246,9 +253,10 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
     }
     active++; busy.set(from, at + 1);
     req.socket.trapCount = (req.socket.trapCount || 0) + 1;
-    onRequest(req, res)
+    const work = onRequest(req, res)
       .catch((e) => { console.error('request failed:', e); if (!res.headersSent) res.writeHead(500); res.end(); })
-      .finally(() => { active--; const n = busy.get(from) - 1; if (n) busy.set(from, n); else busy.delete(from); });
+      .finally(() => { active--; const n = busy.get(from) - 1; if (n) busy.set(from, n); else busy.delete(from); inflight.delete(work); });
+    inflight.add(work);
   });
   // The same goes for an expectation it does not know. The web server takes no notice of it.
   server.on('checkExpectation', (req, res) => server.emit('request', req, res));
@@ -263,5 +271,6 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
   const often = setInterval(flush, 60000).unref();
   server.on('close', () => clearInterval(often));
   server.flush = flush;
+  server.drain = drain;
   return server;
 }
