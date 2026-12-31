@@ -18,7 +18,7 @@ test('only an address of their own at a callback service makes two visitors one 
     assert.ok(kinds.every(([kind]) => kind !== 'Callback address') && kinds.some(([kind, v]) => kind === 'Address in a payload' && v === 'oast.fun'), 'still shown');
     for (const n of [1, 2]) await send(`198.51.100.${n}`, 'k3jd9.oast.fun');
     assert.equal(operators(), 7);
-    for (const h of ['a.b.oast.fun', '.oast.fun', 'x1.dnslog.cn', 'ab12.ngrok.io', 'wwwx.ceye.io']) assert.ok(isCallback(h), h);
-    for (const h of ['oast.fun', 'ngrok.io', 'notoast.fun']) assert.ok(!isCallback(h), h);
+    for (const h of ['a.b.oast.fun', '.oast.fun', 'x1.dnslog.cn', 'ab12.ngrok.io', 'ab12.eu.ngrok.io', 'x.tcp.ngrok.io', 'wwwx.ceye.io']) assert.ok(isCallback(h), h);
+    for (const h of ['oast.fun', 'ngrok.io', 'notoast.fun', '0.tcp.ngrok.io', '12.tcp.eu.ngrok.io', '4.tcp.us-cal-1.ngrok.io']) assert.ok(!isCallback(h), h);
   } finally { await app.close(); }
 });
