@@ -138,7 +138,7 @@ const SHOP = {
   // With TRAP_COMPACT=1 the status follows the age: at least and at most so many hours in each step.
   course: { steps: [['placed', 1, 30], ['packed', 2, 20], ['shipped', 12, 90]], held: ['delivery_failed', 6, 72], end: 'delivered' },
   news: ['New pick-up point in', 'Delivery times change in', 'Returns desk moves in', 'Sale starts in'], newsEnd: 'Orders already placed are not affected.',
-  papers: ['Invoice', 'Return slip', 'Supplier agreement', 'Stock count'], paper: (city, n, ref) => `Belongs to order ${ref}.`,
+  papers: ['Invoice', 'Packing list', 'Delivery note', 'Order confirmation'], paper: (city, n, ref) => `Belongs to order ${ref}.`,
   sites: ['pick-up point', 'office', 'warehouse', 'data centre'], managers: 'shop-managers',
   people: 'Contracts of the shop managers', peopleStory: 'the contracts for the shop managers are signed.',
   daily: { words: ['meeting', 'lunch', 'holiday', 'returns'], subject: ['Packing times next week', 'Label printer inspection', 'Parking during the works'] },

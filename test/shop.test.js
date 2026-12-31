@@ -69,6 +69,10 @@ test('what the shop says in one place fits what it says in another', () => {
   const papers = Array.from({ length: 40 }, (_, i) => ask(`/v1/documents/D${i + 1}-0`).body ?? '').filter((b) => /order HB/.test(b));
   assert.ok(papers.length > 10);
   for (const b of papers) assert.match(b, /^Belongs to order HB\d{6}\. /);
+  // Each kind of paper is one that an order can have, also before it is delivered.
+  assert.doesNotMatch(profile.papers.join(' '), /supplier|stock|return|refund/i);
+  // Nobody is sent to another town for a parcel.
+  bulletin((x) => { assert.ok(x.length > 1 && x.every((t) => !t.includes('{other}'))); return ''; }, 'New pick-up point in Riga', {});
   // Told at any time of the year, and more than once in the same town.
   let texts = [];
   for (const h of profile.news) bulletin((x) => { texts = texts.concat(x); return ''; }, `${h} Riga`, {});
