@@ -19,6 +19,8 @@ const CRAWLERS = new RegExp([
 const MAX_BODY = 64 * 1024;
 const METHODS = new Set(['GET', 'HEAD', 'POST', 'OPTIONS']);
 
+// Some proxies name the port as well: 192.0.2.1:4711 or [2001:db8::1]:4711.
+const withoutPort = (ip) => ip.replace(/^\[([0-9a-f:.]+)\](?::\d{1,5})?$/i, '$1').replace(/^(\d{1,3}(?:\.\d{1,3}){3}):\d{1,5}$/, '$1');
 const plainIp = (ip) => String(ip || '').replace(/^::ffff:/, '');
 // An IPv6 client owns a whole /64, so that is the unit of a session.
 export function clientKey(ip) {
@@ -73,7 +75,7 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
 
   function address(req) {
     if (cfg.trustProxy) {
-      const last = String(req.headers['x-forwarded-for'] || '').split(',').pop().trim();
+      const last = withoutPort(String(req.headers['x-forwarded-for'] || '').split(',').pop().trim());
       if (/^[0-9a-f.:]{3,45}$/i.test(last)) return plainIp(last);
     }
     return plainIp(req.socket.remoteAddress);
