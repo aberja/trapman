@@ -36,6 +36,8 @@ export async function startApp(cfg, secret, { persist = true } = {}) {
   const dashPort = await listen(dash, cfg.dashPort, cfg.dashHost);
   const close = async () => {
     for (const s of [trap, dash]) { s.close(); s.closeAllConnections(); }
+    // Let requests that are still reading or waiting finish their log line first.
+    await trap.drain();
     trap.flush();
     await telemetry.writing;
     await capture.writing;
