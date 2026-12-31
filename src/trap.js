@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { STATUS_CODES } from 'node:http';
-import { headerAttacks, techniquesOf } from './learn.js';
+import { headerAttacks, stepsUp, techniquesOf } from './learn.js';
 import { makeCensor } from './capture.js';
 import { tracesOf } from './traces.js';
 import { pageKind } from './adapt.js';
@@ -127,7 +127,9 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
     const sent = await swallow(req), tooBig = sent === null;
     const ua = String(req.headers['user-agent'] || '').slice(0, 200);
     // Only looked for in what gets an answer: the search takes time.
-    const searched = () => techniquesOf({ method: req.method, target: req.url, path, query: url.search, body: sent || '', ua, login: req.method === 'POST' && host?.role === 'portal' && path === '/login' });
+    const looked = { method: req.method, target: req.url, path, query: url.search, body: sent || '', ua, login: req.method === 'POST' && host?.role === 'portal' && path === '/login' };
+    const searched = () => techniquesOf(looked);
+    const alarming = () => (firewall.on && techniques.includes('Path traversal') && stepsUp(looked) ? techniques.filter((t) => t !== 'Path traversal') : techniques);
     let techniques = [];
     const v = world.vary, robots = path === '/robots.txt' ? (v && host ? v.robots(host.label) : 'User-agent: *\nDisallow: /\n') : null;
     // Said by the web server in front, before any of the systems is asked.
@@ -165,7 +167,7 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
         fresh = ctx.fresh || null; puzzle = ctx.puzzle || null;
         page = adapt.on && req.method === 'GET' && out.status === 200 && !!pageKind(out);
       }
-      if (!issuer && !leaks.length && path !== '/v1/auth/guest' && firewall.blocks({ sid, label: host.label, techniques, ts: started })) {
+      if (!issuer && !leaks.length && path !== '/v1/auth/guest' && firewall.blocks({ sid, label: host.label, techniques: alarming(), ts: started })) {
         out = { ...blockPage(requestId), ...(v ? { server: true } : {}) }; blocked = true; page = false; fresh = null; puzzle = null;
         reveals.length = 0;
       }

@@ -30,15 +30,26 @@ const PATHS = [
 
 // The path is tidied up before it is looked at, and /a/../../x becomes /x: whether somebody
 // tried to climb out shows only in the address as it was sent.
-const climbs = (target) => /(?:^|[/\\])\.\.(?:[/\\]|$)/.test(target.split('?')[0].slice(0, READ).replace(/%2e/gi, '.').replace(/%2f/gi, '/').replace(/%5c/gi, '\\'));
+const sentPath = (target) => target.split('?')[0].slice(0, READ).replace(/%2e/gi, '.').replace(/%2f/gi, '/').replace(/%5c/gi, '\\');
+const climbs = (target) => /(?:^|[/\\])\.\.(?:[/\\]|$)/.test(sentPath(target));
+// Above the first folder there is nothing: only an attack goes there. An address may come
+// in full, and the name of the host is no folder.
+const leaves = (target) => {
+  let depth = 0;
+  for (const part of sentPath(target).replace(/^[a-z][a-z\d+.-]{0,20}:[/\\]{2}[^/\\]*/i, '').split(/[/\\]/)) if (part === '..') { if (--depth < 0) return true; } else if (part && part !== '.') depth++;
+  return false;
+};
 
-// Labels only: the text itself is dropped by the caller.
-export function techniquesOf({ method, target = '', path, query, body, ua, login }) {
-  const out = new Set();
+const textOf = ({ path, query, body, ua }) => {
   const q = unescaped(query.slice(0, READ));
   let b = body.slice(0, READ);
   if (/^[\w.%+\-[\]$]+=/.test(b)) b = unescaped(b);
-  const text = [path, q, b, ua].join('\n');
+  return [path, q, b, ua].join('\n');
+};
+
+// Labels only: the text itself is dropped by the caller.
+export function techniquesOf({ method, target = '', path, query, body, ua, login }) {
+  const out = new Set(), text = textOf({ path, query, body, ua });
   for (const [name, re] of TECHNIQUES) if (re.test(text)) out.add(name);
   for (const [name, re] of PATHS) if (re.test(path)) out.add(name);
   if (!['GET', 'HEAD', 'POST'].includes(method)) out.add('Method probing');
@@ -46,6 +57,10 @@ export function techniquesOf({ method, target = '', path, query, body, ua, login
   if (login) out.add('Login attempt');
   return [...out];
 }
+
+// The trap's own folder pages link to ../, and a simple crawler sends that as it stands.
+// It keeps its label, but nobody is blocked for it as long as it stays inside the site.
+export const stepsUp = (request) => climbs(request.target) && !leaves(request.target) && !TECHNIQUES.find(([name]) => name === 'Path traversal')[1].test(textOf(request));
 
 // Log4Shell comes in whatever a server may write to its log, so in any header. The other
 // kinds are not looked for there: ordinary headers are full of quotes and semicolons.
