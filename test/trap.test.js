@@ -435,7 +435,7 @@ test('the diagnosis tells an agent, a script and a wordlist apart', async () => 
   visit('bbbbbbbb', '198.51.100.8', 20, () => 50, chain);
   visit('cccccccc', '203.0.113.200', 80, () => 20, () => ({ status: 404 }));
   const v = (sid) => t.detail(sid).verdict;
-  assert.equal(v('aaaaaaaa'), 'Probably an AI agent');
+  assert.equal(v('aaaaaaaa'), 'AI agent, or somebody by hand');
   assert.equal(v('bbbbbbbb'), 'Script that follows clues');
   assert.equal(v('cccccccc'), 'Wordlist scan');
   t.apply({ sid: 'dddddddd', ip: '203.0.113.201', ts: 1e12, ua: '', method: 'GET', host: 'git', path: '/explore', status: 200, bytes: 9, auth: true, issuer: 'cccccccc' });
@@ -444,7 +444,7 @@ test('the diagnosis tells an agent, a script and a wordlist apart', async () => 
   const kinds = ['SQL injection', 'Path traversal', 'Template injection', 'Login attempt'], uas = ['curl/7.88.1', 'Python-urllib/3.11'];
   const live = (sid, ua) => { for (let i = 0; i < 350; i++) t.apply({ sid, ip: '10.0.0.80', ts: 1e12 + i * 100 + Math.floor(i / 7) * 5000, ua: ua || uas[i % 2], method: 'GET', host: 'www', path: `/x${i}`, status: i % 5 < 3 ? 404 : 200, bytes: 50, techniques: i % 20 ? [] : [kinds[(i / 20) % 4]] }); };
   live('eeeeeeee');
-  assert.equal(v('eeeeeeee'), 'Probably an AI agent');
+  assert.equal(v('eeeeeeee'), 'AI agent, or somebody by hand');
   live('ffffffff', 'norma/0.4');
   assert.equal(v('ffffffff'), 'Probably Artex');
   const nets = t.overview().networks;

@@ -164,7 +164,8 @@ linked. A web proxy in front reorders headers, so every client then gets a simil
 
   It names the last machine before the maze. Behind a VPN or a rented server the operator can be anywhere.
 - **Diagnosis.** AI agent, clue-following script, wordlist scan or visitor, with the evidence. It is a
-  rule of thumb: an agent works in bursts with pauses to think, a script does not pause.
+  rule of thumb: an agent works in bursts with pauses to think, a script does not pause. Somebody who explores
+  by hand can look just like an agent.
 - **Same operator.** Addresses that share a token, a cookie or a callback address are combined into one operator, with
   joint numbers in which a host counts once. A visitor that switches its VPN stays one visitor, as long as it takes
   something along. Likeness never combines: "behaves like" compares tools, techniques and guesses.

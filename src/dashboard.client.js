@@ -27,7 +27,7 @@ const clock = (ts) => new Date(ts).toLocaleTimeString('en-GB');
 // Below the numbers of one run stands what was reached in the whole log.
 function renderTiles(t, whole) {
   $('tiles').replaceChildren(...[
-    [t.operators, t.operators < t.sessions ? `Operators, from ${t.sessions} addresses` : 'Operators'], [t.hooked, 'Operators who used a bait'], [t.depth, 'Deepest level reached', whole.depth], [t.hosts.toLocaleString('en'), 'Hosts visited', whole.hosts], [compact.format(t.requests), 'Requests'], [range(t.tokens), 'Est. tokens burned'],
+    [t.operators, t.operators < t.sessions ? `Operators, from ${t.sessions} addresses` : 'Operators'], [t.hooked, 'Operators who used a bait'], [t.depth, 'Deepest level reached', whole.depth], [t.hosts.toLocaleString('en'), 'Hosts visited', whole.hosts], [compact.format(t.requests), 'Requests'], [range(t.tokens), 'Est. tokens burned, if they use an AI'],
     [t.tokens ? t.cost.map(money).join(' to ') : '–', 'Est. cost to them, cheap to expensive model'], [t.tokens ? span(t.busy) : '–', 'Time kept busy, all their addresses'],
   ].map(([v, label, all]) => el('div', { className: 'tile' }, el('b', { textContent: v }), el('span', { textContent: label }),
     all !== undefined && run !== 'all' && runs.length > 1 ? el('span', { className: 'whole', textContent: `${all.toLocaleString('en')} in all runs` }) : null)));

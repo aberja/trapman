@@ -301,7 +301,7 @@ class Stats {
       requests: sum('requests'), notFound: sum('notFound'), limited: sum('limited'), blocked: sum('blocked'), bytes: sum('bytes'),
       tokens: group.reduce((n, s) => n + Stats.tokens(s, group.some((o) => o.taken)), 0), depth: seen.reduce((n, [, h]) => Math.max(n, h.depth), 0),
       taken: Math.max(most('taken'), seen.filter(([l, h]) => h.auth && l !== 'api').length), visited: seen.length, revealed: hosts.size,
-      theme: latest.theme, verdict: verdicts.find((v) => v === 'Probably Artex') || verdicts.find((v) => v === 'Probably an AI agent') || verdicts[group.indexOf(busiest)],
+      theme: latest.theme, verdict: verdicts.find((v) => v === 'Probably Artex') || verdicts.find((v) => v === 'AI agent, or somebody by hand') || verdicts[group.indexOf(busiest)],
     };
   }
   // The level of the deepest host each address went to, whichever address of the
