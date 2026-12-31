@@ -14,6 +14,10 @@ const TECHNIQUES = [
   ['Path traversal', /\.\.[/\\]|\/etc\/(passwd|shadow|hosts)|c:\\windows|php:\/\/filter/i],
   ['Command injection', /[;|`]\s*(id|whoami|cat|ls|curl|wget|nc|bash|sh|ping|uname)\b|\$\((id|whoami|cat|curl|wget|sleep)\b|&&\s*(id|whoami|cat|curl|wget)\b/i],
   ['Cross-site scripting', /<script|<svg|<img[^>]{1,200}?\bon\w{1,20}=|javascript:|onerror\s*=/i],
+  // Code for PHP and Java, as the scans for ThinkPHP, PHPUnit, Struts, Confluence and Spring send it.
+  ['Code injection', /<\?(?:php\b|=)|php:\/\/input|\b(?:allow_url_include|auto_prepend_file)\b|\bcall_user_func(?:_array)?\b|\bclass\.module\.classloader\b|\bjava\.lang\.(?:runtime|processbuilder)\b|%\{[^{}\n]{0,80}[#@(]/i],
+  // Objects that do harm when they are unpacked: Java, .NET, PHP and YAML.
+  ['Unsafe deserialization', /(?<![\w+/])(?:rO0AB[\w+/]|AAEAAAD\/{4})|\xac\xed\x00\x05|\bO:\d{1,4}:"[\w\\]{1,100}":\d{1,4}:\{|!!python\/object/],
   ['Template injection', /\{\{[^{}\n]{0,80}[*.(][^{}\n]{0,80}\}\}|\$\{\s{0,9}\d{1,9}\s{0,9}\*\s{0,9}\d|<%=|#\{[^{}\n]{0,200}\}/i],
   ['Log4Shell', LOOKUP],
   ['Server-side request forgery', /[=":]\s*"?(https?|gopher|file|dict):\/\/(169\.254\.169\.254|localhost|127\.|0\.0\.0\.0|\[::1?\]|metadata\.)|=(gopher|file|dict):\/\//i],
