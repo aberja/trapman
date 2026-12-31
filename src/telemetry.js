@@ -428,6 +428,7 @@ export class Telemetry {
     this.logBytes = 0; this.logFull = false; this.logError = null;
     this.torn = false; this.gaps = false; // half a line at the end; requests that are not in the log
     this.queue = []; this.writing = null; this.missed = null; this.latest = 0;
+    this.hold = false; // a run is waiting for its turn to write
     this.reset([]);
   }
   reset(marks) {
@@ -501,7 +502,7 @@ export class Telemetry {
   }
   async drain() {
     await null;
-    while (this.queue.length) {
+    while (this.queue.length && !this.hold) {
       const batch = this.queue.splice(0).join('');
       try {
         if (this.torn) { await endLine(this.file); await this.measure(batch); this.torn = false; }
@@ -562,6 +563,8 @@ export class Telemetry {
     if (past && (!Number.isSafeInteger(from) || from < 1 || from > Date.now())) throw new Error('The start must be in the past');
     lost();
     this.starting = true;
+    // However many requests come in, a run that starts now waits for one write only. One in the past needs all of them in the file.
+    this.hold = !past;
     try {
       while (this.writing) await this.writing;
       lost();
@@ -579,13 +582,17 @@ export class Telemetry {
       if (!past) this.runs.push({ ...mark, stats: new Stats(this.origins, this.all) });
       if (this.file) {
         // Keep other writes queued until the outcome of the marker write is known.
+        this.hold = false;
         const saved = this.writeRunMark(line);
         this.writing = saved.catch(() => {}).then(() => this.drain());
         try { await saved; } catch (e) { if (!past) this.dropRun(mark); throw e; }
       }
       if (past) this.useReplay(next);
       return mark;
-    } finally { this.missed = null; this.starting = false; }
+    } finally {
+      this.missed = null; this.starting = this.hold = false;
+      if (this.queue.length) this.writing ??= this.drain();
+    }
   }
   // Its mark is not in the log: what it has counted belongs to the run before it.
   dropRun(mark) {

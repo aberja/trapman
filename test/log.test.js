@@ -373,6 +373,26 @@ test('a request of the millisecond in which a run starts stays in the run before
   for (const l of [log, await open()]) assert.deepEqual(l.overview().runs.map((r) => r.requests), [1, 0]);
 });
 
+test('a run starts also when requests never stop coming in', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-')), append = fs.appendFile;
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  const log = new Telemetry({ dir, maxLogBytes: 1e7, origins: new Origins() }), hit = () => log.record({ ts: Date.now(), sid: '0a0b0c0d', ip: '192.0.2.1', ua: 'curl/8', method: 'GET', host: 'www', path: '/', status: 200, bytes: 1 });
+  await log.load();
+  // Each write brings the next request, so the log is never quiet.
+  let writes = 0;
+  t.mock.method(fs, 'appendFile', async (...args) => { if (++writes < 200) hit(); return append(...args); });
+  syncBuiltinESMExports();
+  hit(); await new Promise((r) => setImmediate(r));
+  const before = writes;
+  await log.startRun();
+  assert.ok(writes - before < 5, `${writes - before} writes`);
+  while (log.writing) await log.writing;
+  const restarted = new Telemetry({ dir, maxLogBytes: 1e7, origins: new Origins() }), counts = (l) => l.overview().runs.map((r) => r.requests);
+  await restarted.load();
+  assert.equal(counts(log)[0] + counts(log)[1], 200); assert.deepEqual(counts(restarted), counts(log));
+});
+
 test('what a run has counted goes to the one before it when its mark cannot be written', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'trapman-')), open = fs.open;
   t.after(() => rm(dir, { recursive: true, force: true }));

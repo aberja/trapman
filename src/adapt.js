@@ -46,7 +46,7 @@ export class Adapt {
     if (d.pin) { this.seen.add(d.pin); if (d.lean) this.pins.set(d.pin, d.lean); }
     if (d.lead) { this.leads.set(`${d.host} ${d.path}`, { ...d, ts }); this.lastLead = ts; }
   }
-  // A decision lives only when the log has it: a page reads the same after a restart.
+  // A decision lives only when the log takes it: a page reads the same after a restart.
   decide(d, ts) {
     if (this.write({ ts, adapt: d }) === false) return false;
     this.apply(d, ts);
