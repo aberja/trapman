@@ -54,3 +54,24 @@ test('every headline has texts of its own', () => {
   const { news } = makeWorld(makeSeed(SECRET), loadConfig({ TRAP_PROFILE: 'shop' })).profile, all = (t) => { let list; bulletin((x) => { list = x; return ''; }, t, {}); return list; };
   for (const h of news) assert.notEqual(all(`${h} Riga`), all('New contact for Riga'), h);
 });
+
+test('what the shop says in one place fits what it says in another', () => {
+  const world = makeWorld(makeSeed(SECRET), loadConfig({ TRAP_COMPACT: '1', TRAP_PROFILE: 'shop' })), handle = makeServices(world), { profile } = world;
+  const ask = (path) => { const u = new URL(path, 'http://x'); return JSON.parse(handle({ host: world.resolve(world.hostName('api')), path: u.pathname, q: u.searchParams, method: 'GET', sid: '0a0b0c0d', auth: true, requestId: 'R', now: world.epoch, reveals: [], body: '' }).body); };
+  // The price belongs to the article: four cost four times as much as one.
+  const price = new Map(); let again = 0;
+  for (let id = 100000; id < 130000; id++) {
+    const { article, quantity, total_eur } = profile.record(world, 'api', id), each = Math.round(total_eur * 100) / quantity;
+    assert.ok(Number.isInteger(each) && each >= 490, `${article}: ${total_eur} for ${quantity}`);
+    if (price.has(article)) { again++; assert.equal(price.get(article), each, article); } else price.set(article, each);
+  }
+  assert.ok(again > 1000);
+  const papers = Array.from({ length: 40 }, (_, i) => ask(`/v1/documents/D${i + 1}-0`).body ?? '').filter((b) => /order HB/.test(b));
+  assert.ok(papers.length > 10);
+  for (const b of papers) assert.match(b, /^Belongs to order HB\d{6}\. /);
+  // Told at any time of the year, and more than once in the same town.
+  let texts = [];
+  for (const h of profile.news) bulletin((x) => { texts = texts.concat(x); return ''; }, `${h} Riga`, {});
+  assert.doesNotMatch(texts.join(' '), /summer|winter|second pick-up/i);
+  assert.match(profile.invoice('Riga', 'Oslo'), /^Commission/);
+});

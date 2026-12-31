@@ -96,22 +96,23 @@ const SHOP = {
   },
   apps: ['shop-app', 'basket-sdk', 'scanner-fw', 'updater'],
   lookup: { path: '/orders', title: 'Order status', file: 'orders' }, ref: 'HB', item: 'order', type: 'Order', api: 'For pick-up points: follow orders and report returns.',
-  // An article number and not a product name: LMP is a lamp.
-  record: (w, label, id) => ({
-    status: w.pick(['placed', 'packed', 'shipped', 'delivery_failed', 'delivered'], label, 'st', id), article: `${w.pick(['LMP', 'KIT', 'TEX', 'BTH', 'GRD'], label, 'ar', id)}-${1000 + w.int(9000, label, 'an', id)}`, quantity: 1 + w.int(4, label, 'qt', id), pickup: w.city(label, 'pu', id), total_eur: (900 + w.int(24000, label, 'to', id)) / 100,
-  }),
+  // An article number and not a product name: LMP is a lamp. Each article has one price.
+  record: (w, label, id) => {
+    const article = `${w.pick(['LMP', 'KIT', 'TEX', 'BTH', 'GRD'], label, 'ar', id)}-${1000 + w.int(9000, label, 'an', id)}`, quantity = 1 + w.int(4, label, 'qt', id);
+    return { status: w.pick(['placed', 'packed', 'shipped', 'delivery_failed', 'delivered'], label, 'st', id), article, quantity, pickup: w.city(label, 'pu', id), total_eur: (quantity * (490 + 10 * w.int(1200, 'price', article))) / 100 };
+  },
   line: (r) => `${r.quantity} of ${r.article} to ${r.pickup}`, columns: ['article', 'quantity'],
   // With TRAP_COMPACT=1 the status follows the age: at least and at most so many hours in each step.
   course: { steps: [['placed', 1, 30], ['packed', 2, 20], ['shipped', 12, 90]], held: ['delivery_failed', 6, 72], end: 'delivered' },
   news: ['New pick-up point in', 'Delivery times change in', 'Returns desk moves in', 'Sale starts in'], newsEnd: 'Orders already placed are not affected.',
-  papers: ['Invoice', 'Return slip', 'Supplier agreement', 'Stock count'], paper: (city, n, ref) => `Pick-up point ${city}, ${n} parcels, order ${ref}.`,
+  papers: ['Invoice', 'Return slip', 'Supplier agreement', 'Stock count'], paper: (city, n, ref) => `Belongs to order ${ref}.`,
   sites: ['pick-up point', 'office', 'warehouse', 'data centre'], managers: 'shop-managers',
   people: 'Contracts of the shop managers', peopleStory: 'the contracts for the shop managers are signed.',
   daily: { words: ['meeting', 'lunch', 'holiday', 'returns'], subject: ['Packing times next week', 'Label printer inspection', 'Parking during the works'] },
   dailyStory: (town, who, sys) => [`the last packing round in ${town} moves to 16:30 from next week. Orders that come later go out the next morning. Please tell the packers, last time only half of them knew.`, `the inspection of the label printers is on Tuesday. Two of them in ${town} have no papers. ${who} is looking for them in the archive of ${sys}.`],
   accounts: ['operations', 'payroll', 'gift card float', 'treasury'], payees: ['Ceramics', 'Lighting', 'Textiles', 'Packaging'],
   client: 'supplier', clients: ['Ceramics', 'Lighting', 'Textiles', 'Glass'], buyers: ['Trading', 'Living', 'Home', 'Retail'], billed: ['Ceramics', 'Lighting', 'Textiles', 'Retail', 'Glass'],
-  invoice: (a, b) => `Goods for the pick-up points ${a} and ${b}`, register: 'Accounts are made in the app and not on this site.',
+  invoice: (a, b) => `Commission, pick-up points ${a} and ${b}`, register: 'Accounts are made in the app and not on this site.',
 };
 
 export const PROFILES = { freight: FREIGHT, payments: PAYMENTS, games: GAMES, shop: SHOP };
