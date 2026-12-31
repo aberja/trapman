@@ -93,7 +93,7 @@ const HOSPITAL = {
   themes: {
     cards: { tease: ['The card vault for the settlement run', 'Stored cards of the practice accounts'] },
     signing: { tease: ['The signing keys for the ward app', 'The release notary and its key store'] },
-    customers: { words: ['crm', 'contracts', 'practices', 'leads'], tease: ['The full practice export', 'Contract prices of the ten largest practices'], record: (w, l, n) => ({ segment: w.pick(['group practices', 'specialists', 'general practice', 'insurers'], l, 'seg', n), rows: 400 + w.int(90000, l, 'rows', n), columns: ['practice', 'contact', 'phone', 'contract_value', 'discount'], requested_by: w.one(l, 'req', n).login }) },
+    customers: { words: ['crm', 'contracts', 'practices', 'leads'], tease: ['The full practice export', 'Contract prices of the ten largest practices'], record: (w, l, n) => ({ segment: w.pick(['group practices', 'specialists', 'general practice', 'insurers'], l, 'seg', n), rows: 40 + w.int(260, l, 'rows', n), columns: ['practice', 'contact', 'phone', 'contract_value', 'discount'], requested_by: w.one(l, 'req', n).login }) },
   },
   apps: ['ward-app', 'imaging-viewer', 'infusion-fw', 'updater'],
   lookup: { path: '/referrals', title: 'Referral status', file: 'referrals' }, ref: 'RH', item: 'referral', type: 'Referral', api: 'Send referrals and follow them from your own practice system.',
@@ -104,7 +104,9 @@ const HOSPITAL = {
   // With TRAP_COMPACT=1 the status follows the age: at least and at most so many hours in each step.
   course: { steps: [['received', 4, 60], ['scheduled', 48, 500]], held: ['on_hold', 12, 160], end: 'closed' },
   news: ['New imaging rooms in', 'Laboratory times change in', 'Ward works in', 'Referral forms change for'], newsEnd: 'Referrals already sent are not affected.',
-  papers: ['Invoice', 'Referral summary', 'Laboratory statement', 'Delivery note'], paper: (city, n, ref) => `Clinic ${city}, ${n} items, referral ${ref}.`,
+  // Nobody shall read here where urgent cases are taken, or that a test is paid for.
+  unsaid: ['Holiday times in', 'Test payments from'],
+  papers: ['Invoice', 'Referral summary', 'Laboratory statement', 'Delivery note'], paper: (city, n, ref) => `Belongs to referral ${ref}.`,
   sites: ['clinic', 'office', 'laboratory', 'data centre'], managers: 'clinic-managers',
   people: 'Contracts of the clinic managers', peopleStory: 'the contracts for the clinic managers are signed.',
   daily: { words: ['meeting', 'lunch', 'holiday', 'roster'], subject: ['Roster times next week', 'Infusion pump inspection', 'Parking during the works'] },

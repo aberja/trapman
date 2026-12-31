@@ -140,7 +140,8 @@ export function makeVariety(world, tokens, company) {
     const k = Math.floor((150 + int(250, label, 'payees')) * unitary('payee', label, n) ** 2.4), town = pick(TOWNS, 'payee town', label, k), name = `${town} ${pick(TRADES, 'payee trade', label, k)}`;
     return { name, account: `${landOf[town]}** **** **** ${String(int(10000, 'payee account', name)).padStart(4, '0')}`, size: [0.2, 0.4, 0.7, 1, 1, 1.4, 2.5, 6][int(8, 'payee size', name)] };
   }
-  const news = (n, usual) => pick([...usual, ...usual, 'New contact for', 'Holiday times in', 'Longer hours for support in', 'Statements move online for', 'New team in', 'Office moves in', 'Interruption resolved in', 'Test payments from', 'Thank you to our partners in'], 'newst', n);
+  // A shared headline that a trade had better not use is left out: see unsaid in its profile.
+  const news = (n, usual) => pick([...usual, ...usual, 'New contact for', 'Holiday times in', 'Longer hours for support in', 'Statements move online for', 'New team in', 'Office moves in', 'Interruption resolved in', 'Test payments from', 'Thank you to our partners in'].filter((t) => !world.profile.unsaid?.includes(t)), 'newst', n);
   // What somebody earns, a little more every year, and where it goes. Everybody of one
   // part gets the raise in the same month.
   const raises = (label, month) => { const at = pick([0, 3, 3, 6], 'month of the raise', unit(label)), now = new Date(world.epoch); return Math.floor((now.getUTCFullYear() * 12 + now.getUTCMonth() - at) / 12) - Math.floor((month - at) / 12); };

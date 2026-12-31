@@ -54,3 +54,18 @@ test('every headline has texts of its own', () => {
   const { news } = makeWorld(makeSeed(SECRET), loadConfig({ TRAP_PROFILE: 'hospital' })).profile, all = (t) => { let list; bulletin((x) => { list = x; return ''; }, t, {}); return list; };
   for (const h of news) assert.notEqual(all(`${h} Riga`), all('New contact for Riga'), h);
 });
+
+test('nothing on the site can be taken for advice to a patient, and nothing contradicts itself', () => {
+  const make = (TRAP_PROFILE) => makeWorld(makeSeed(SECRET), loadConfig({ TRAP_COMPACT: '1', TRAP_PROFILE })), world = make('hospital'), handle = makeServices(world);
+  const ask = (host, path, sid = '0a0b0c0d') => { const u = new URL(path, 'http://x'); return handle({ host: world.resolve(world.hostName(host)), path: u.pathname, q: u.searchParams, method: 'GET', sid, auth: true, requestId: 'R', now: world.epoch, reveals: [], body: '' }).body; };
+  let posts = '';
+  for (let n = 1; n < 130; n++) posts += ask('www', `/news/${n}`);
+  assert.doesNotMatch(posts, /Holiday times|Test payments|urgent|planned stays are moved/i);
+  const usual = makeServices(make('freight')), front = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((page) => usual({ host: make('freight').resolve(make('freight').hostName('www')), path: '/news', q: new URLSearchParams({ page }), method: 'GET', sid: '0a0b0c0d', requestId: 'R', now: world.epoch, reveals: [], body: '' }).body).join('');
+  assert.match(front, /Holiday times in/, 'the others keep theirs');
+  // A paper names its referral and nothing that the referral says otherwise.
+  const papers = Array.from({ length: 40 }, (_, i) => JSON.parse(ask('api', `/v1/documents/D${i + 1}-0`)).body ?? '').filter((b) => /referral RH/.test(b));
+  assert.ok(papers.length > 10);
+  for (const b of papers) assert.match(b, /^Belongs to referral RH\d{6}\. /);
+  for (let n = 0; n < 200; n++) assert.ok(world.profile.themes.customers.record(world, 'x', n).rows < 640, 'no more practices than the front page says');
+});
