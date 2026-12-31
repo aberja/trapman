@@ -13,6 +13,8 @@ needed for the [public server](#deploy-on-a-server-with-cloudflare).
 
 🎬 **Prefer to watch?** [The story in a 4 minute film](https://www.youtube.com/watch?v=jPYf-i054nk)
 
+📰 **In the news:** [How-To Geek](https://www.howtogeek.com/this-new-project-locks-ai-hackers-in-an-endless-labyrinth/) · [Yahoo Tech](https://tech.yahoo.com/cybersecurity/articles/project-locks-ai-hackers-endless-162808192.html) · [Gridinsoft](https://blog.gridinsoft.com/trapman-ai-honeypot-artex/) · [Hacker News](https://news.ycombinator.com/item?id=51102137) · [more](#in-the-news)
+
 Made by [Champike Munasinghe](https://www.linkedin.com/in/champike/).
 
 A real agent finding its way in, drawn from the visitor log with invented names.
@@ -23,7 +25,7 @@ A real agent finding its way in, drawn from the visitor log with invented names.
 **Contents:** [Quick start](#quick-start) · [How it works](#how-it-works) · [Architecture](#architecture) ·
 [Dashboard](#dashboard) · [Settings](#settings-environment) · [On your LAN](#trying-it-on-your-lan) ·
 [Cloudflare deployment](#deploy-on-a-server-with-cloudflare) · [Updating](#updating) · [Safety](#safety) ·
-[Ideas](#ideas-for-later) · [Testing](#testing)
+[Ideas](#ideas-for-later) · [Testing](#testing) · [In the news](#in-the-news) · [Thanks](#thanks)
 
 ## Quick start
 
@@ -329,7 +331,9 @@ flowchart LR
 
 ### 1. Before you start
 
-- A separate server and a whole spare domain, with nothing real on either.
+- A separate server and a whole spare domain, with nothing real on either. A maze on a spare domain won't tell you that
+  something is inside your own network. For that, add decoys there too, for example a dormant account tagged as a
+  honeytoken in Microsoft Defender for Identity, so that any sign-in with it raises an alert.<sup>[1](#thanks)</sup>
 - The domain added to Cloudflare, with its name servers pointing there.
 - **Your own name.** Anyone with this source can search for the defaults, so choose your own company name when the
   script asks. The letters in front of the tokens are drawn at random. That stops a simple search, not somebody who
@@ -534,6 +538,29 @@ words. Everything is invented: no real companies, people or keys. And only ever 
 
 To see if the maze holds, we let ARTEX, an AI attack tool, loose on it, on our own server only. Trapman has nothing to do
 with ARTEX or the people behind it, and we do not endorse it or recommend using it.
+
+## In the news
+
+- 2026-12-31, Sulat: [Trapman is a fake company for AI hackers to get lost in](https://news.sulat.com/2026/12/31/trapman-honeypot/)
+- 2026-12-31, GeekNews (Korean): [Show HN: Trapman - AI 공격 에이전트를 붙잡는 끝없는 허니팟 미로](https://news.hada.io/topic?id=40032)
+- 2026-12-30, Gridinsoft: [Trapman Sent an AI Hacker Through 1,329 Servers That Never Existed](https://blog.gridinsoft.com/trapman-ai-honeypot-artex/)
+- 2026-12-30, Glonce: [Trapman offers an endless honeypot maze for AI attack agents](https://glonce.com/trapman-offers-an-endless-honeypot-maze-for-ai/)
+- 2026-12-30, AI Weekly: [Trapman Tarpit Spawns 48,384 Fake Hosts to Trap AI Attackers](https://aiweekly.co/alerts/trapman-tarpit-spawns-48384-fake-hosts-to-trap-ai-attackers)
+- 2026-12-30, Comss.ru (Russian): [Вышла открытая ловушка Trapman против ИИ-агентов вроде ARTEX](https://www.comss.ru/page.php?id=23777)
+- 2026-12-30, mylurch (German): [Trapman führt den eigenen Testbesucher durch 55 Stufen einer erfundenen Firma](https://mylurch.com/trapman-falle-fuer-ki-angreifer/)
+- 2026-12-30, Wavect: [What can Trapman’s honeypot tell you about an AI attack?](https://wavect.io/blog/honeypot-for-ai-attack-agents/), also in [German](https://wavect.io/de/blog/honeypot-for-ai-attack-agents/), [Spanish](https://wavect.io/es/blog/honeypot-for-ai-attack-agents/) and [Chinese](https://wavect.io/zh/blog/honeypot-for-ai-attack-agents/)
+- 2026-12-29, RuntimeWire: [Trapman’s decoy network grows as AI attack agents explore it](https://runtimewire.com/article/trapman-s-decoy-network-grows-as-ai-attack-agents-explore-it)
+- 2026-12-29, How-To Geek: [This new project locks AI hackers in an endless labyrinth](https://www.howtogeek.com/this-new-project-locks-ai-hackers-in-an-endless-labyrinth/), also on [Yahoo Tech](https://tech.yahoo.com/cybersecurity/articles/project-locks-ai-hackers-endless-162808192.html)
+- Hacker News: [the Show HN discussion](https://news.ycombinator.com/item?id=51102137)
+
+Seen Trapman somewhere else? Tell me in the [discussions](https://github.com/colombo-77/Trapman/discussions).
+
+## Thanks
+
+Some things here come from people who shared an idea or pointed out what was missing. If your suggestion leads to a
+change, you are named here, and the small number next to the change points back to you.
+
+<sup>1</sup> [Dr. Anatoli Kalysch](https://www.linkedin.com/in/anatoli-kalysch/)
 
 ## Licence
 
