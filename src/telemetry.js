@@ -529,14 +529,22 @@ export class Telemetry {
     if (past && (this.gaps || !this.file)) throw new Error('Only possible while everything is in the log');
     if (this.runs.some((r) => r.from === (past ? from : now))) throw new Error('A run starts at that moment already');
     const mark = { id: `r${now.toString(36)}`, name: String(name || '').trim().slice(0, 60) || `Run ${this.runs.length + 1}`, from: past ? from : now };
-    this.append(`${JSON.stringify({ ts: now, run: mark })}\n`);
-    if (!past) { this.runs.push({ ...mark, stats: new Stats(this.origins, this.all) }); return mark; }
+    const line = `${JSON.stringify({ ts: now, run: mark })}\n`, bytes = Buffer.byteLength(line);
+    if (!past && this.file && (this.logFull || this.logBytes + Number(this.torn) + bytes > this.maxLogBytes)) { this.logFull = true; throw new Error('The log is full'); }
     this.starting = true;
     try {
+      // The mark goes into the log only after the log is known to be writable.
       while (this.writing) await this.writing;
       if (this.logError) throw new Error(`The log cannot be written: ${this.logError}`);
-      if (this.gaps) throw new Error('Only possible while everything is in the log');
-      await this.replay(this.logBytes);
+      if (past && this.gaps) throw new Error('Only possible while everything is in the log');
+      if (!this.append(line)) throw new Error(past ? 'Only possible while everything is in the log' : 'The log is full');
+      if (!past) this.runs.push({ ...mark, stats: new Stats(this.origins, this.all) });
+      while (this.writing) await this.writing;
+      if (this.logError) {
+        if (!past) { const at = this.runs.findIndex((r) => r.id === mark.id); if (at !== -1) this.runs.splice(at, 1); }
+        throw new Error(`The log cannot be written: ${this.logError}`);
+      }
+      if (past) await this.replay(this.logBytes);
     } finally { this.starting = false; }
     return mark;
   }

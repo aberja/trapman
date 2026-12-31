@@ -40,10 +40,26 @@ test('no write path goes past the event log limit', async (t) => {
   // The path that adapt.write uses is the same gate.
   assert.equal(log.append(`${JSON.stringify({ ts: event.ts, adapt: { pin: 'www', lean: null } })}\n`), false);
   assert.equal(log.logFull, true);
+  await assert.rejects(() => log.startRun(), /log/i);
+  await assert.rejects(() => log.startRun({ from: event.ts }), /log/i);
   await log.writing;
   const text = await readFile(file, 'utf8');
   assert.equal(text, line);
   assert.ok(Buffer.byteLength(text) <= maxLogBytes);
+  assert.equal(log.runs.length, 1);
+});
+
+test('a run starts only when its mark is written', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const log = new Telemetry({ dir, maxLogBytes: 1e6, origins: new Origins() });
+  await log.load();
+  // The file cannot be written: the directory of the log is gone.
+  log.file = join(dir, 'missing', 'events.jsonl');
+  await assert.rejects(() => log.startRun(), /log cannot be written/);
+  assert.deepEqual(log.runs.map((r) => r.id), ['first']);
+  await assert.rejects(() => log.startRun({ from: Date.now() - 1000 }), /everything is in the log/);
+  assert.deepEqual(log.runs.map((r) => r.id), ['first']);
 });
 
 test('a line cut off by a crash does not take the next one with it', async () => {
