@@ -189,7 +189,7 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
       // Only a visitor that already has a session gets no new cookie.
       // One web server stands in front of all; what is behind it may differ.
       const label = host?.label ?? 'www', set = session || out.server ? null : cookie.issue(sid, label);
-      res.writeHead(out.status, STATUS_CODES[out.status], {
+      res.writeHead(out.status, out.says ?? STATUS_CODES[out.status], {
         Server: 'nginx',
         ...(v ? {} : { 'X-Powered-By': 'Express', 'X-Request-Id': requestId, 'X-Robots-Tag': 'noindex, nofollow' }),
         ...(set ? { 'Set-Cookie': set } : {}), ...cors,
@@ -249,7 +249,7 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
     const full = active >= cfg.maxActive ? 503 : at >= Math.max(4, cfg.maxActive / 5) ? 429 : 0;
     if (full) {
       if (!cfg.allow.has(address(req))) missed(bucketOf(from, Date.now()), { sid: world.hex(8, 'sid', from), ip: from, ua: String(req.headers['user-agent'] || '').slice(0, 200), method: req.method, host: byAddress(req.headers.host) ? 'www' : world.resolve(req.headers.host)?.label ?? null, path: req.url.split('?')[0].slice(0, 300), status: 429, bytes: 0, auth: false });
-      const { type, body } = page(full); res.writeHead(full, { Server: 'nginx', 'Retry-After': '5', Connection: 'close', ...(body ? { 'Content-Type': type } : {}) }).end(body); req.resume(); return;
+      const { type, body, says } = page(full); res.writeHead(full, says ?? STATUS_CODES[full], { Server: 'nginx', 'Retry-After': '5', Connection: 'close', ...(body ? { 'Content-Type': type } : {}) }).end(body); req.resume(); return;
     }
     active++; busy.set(from, at + 1);
     req.socket.trapCount = (req.socket.trapCount || 0) + 1;
