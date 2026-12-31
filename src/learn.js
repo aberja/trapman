@@ -122,6 +122,7 @@ export class Knowledge {
       if (map.size >= MAX_WANTED) return;
       map.set(key, e = { count: 0, sessions: 0, first: ts, last: ts, ...extra });
     }
+    e.first = Math.min(e.first, ts);
     e.count++; e.last = Math.max(e.last, ts);
     if (!seen.has(key)) { if (seen.size < 300) { seen.add(key); e.sessions++; } }
   }

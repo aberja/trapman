@@ -63,6 +63,7 @@ class Stats {
       if (gap > 0 && gap <= AWAY) s.busy += gap;
       if (gap >= THINK_MIN && gap <= THINK_MAX) s.thinks++; else if (gap < THINK_MIN) s.quick++;
     }
+    s.first = Math.min(s.first, ev.ts);
     s.last = Math.max(s.last, ev.ts); s.requests += 1 + (ev.more || 0); s.limited += ev.more || 0; s.bytes += ev.bytes;
     const tool = toolOf(ev.ua);
     s.tools.set(tool, (s.tools.get(tool) || 0) + 1);
