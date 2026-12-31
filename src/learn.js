@@ -40,11 +40,17 @@ const leaves = (target) => {
   return false;
 };
 
+// Written with escapes once more, to get past a filter that undoes them only once: %2527 in an
+// address, \u0027 in JSON. Empty when there is nothing below.
+const deeper = (s) => {
+  const t = s.slice(0, READ).replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\\//g, '/'), u = /%[0-9a-f]{2}/i.test(t) ? unescaped(t) : t;
+  return u === s ? '' : u;
+};
 const textOf = ({ path, query, body, ua }) => {
   const q = unescaped(query.slice(0, READ));
   let b = body.slice(0, READ);
   if (/^[\w.%+\-[\]$]+=/.test(b)) b = unescaped(b);
-  return [path, q, b, ua].join('\n');
+  return [path, q, b, ...[path, q, b].map(deeper), ua].join('\n');
 };
 
 // Labels only: the text itself is dropped by the caller.
