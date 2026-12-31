@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { STATUS_CODES } from 'node:http';
-import { headerAttacks, stepsUp, techniquesOf } from './learn.js';
+import { headerAttacks, sidesteps, stepsUp, techniquesOf } from './learn.js';
 import { makeCensor } from './capture.js';
 import { tracesOf } from './traces.js';
 import { pageKind } from './adapt.js';
@@ -146,7 +146,7 @@ export function createTrap({ cfg, world, handle, telemetry, capture, adapt, fire
     else if (!v && req.method === 'OPTIONS') out = { status: 204, type: 'text/plain', body: '', headers: { Allow: 'GET, HEAD, POST, OPTIONS' } };
     else if (!v && !METHODS.has(req.method)) out = { status: 405, type: 'application/json', body: `${JSON.stringify({ error: 'method_not_allowed', request_id: requestId })}\n`, headers: { Allow: 'GET, HEAD, POST, OPTIONS' } };
     else {
-      techniques = [...new Set([...searched(), ...headerAttacks(req.headers)])];
+      techniques = [...new Set([...searched(), ...headerAttacks(req.headers), ...sidesteps(req.headers)])];
       const token = credential(req, url);
       issuer = world.checkCred(host.label, token, started);
       const ctx = { host, path, q: url.searchParams, method: req.method, sid, auth: !!issuer, requestId, now: started, reveals: [], body: sent, type: req.headers['content-type'], authorization: req.headers.authorization };
