@@ -58,7 +58,7 @@ test('a run starts only when its mark is written', async (t) => {
   log.file = join(dir, 'missing', 'events.jsonl');
   await assert.rejects(() => log.startRun(), /log cannot be written/);
   assert.deepEqual(log.runs.map((r) => r.id), ['first']);
-  await assert.rejects(() => log.startRun({ from: Date.now() - 1000 }), /everything is in the log/);
+  await assert.rejects(() => log.startRun({ from: Date.now() - 1000 }), /log cannot be written/);
   assert.deepEqual(log.runs.map((r) => r.id), ['first']);
 });
 
@@ -234,6 +234,10 @@ test('a request that is lost while a run in the past is started stays in the num
   await assert.rejects(log.startRun({ from: ev.ts - 1000 }), /everything is in the log/);
   assert.equal(log.logError, null); // the next request was written
   assert.equal(log.sessions.get('x').requests, 2);
+  const restarted = new Telemetry({ dir, maxLogBytes: 1e6, origins: new Origins() });
+  await restarted.load();
+  assert.deepEqual(restarted.runs.map((r) => r.id), ['first']);
+  assert.equal(restarted.overview('first').totals.requests, 1);
 });
 
 test('the event log also goes on when nothing about the file could be read', async (t) => {
@@ -278,4 +282,114 @@ test('first seen uses request time even when events are recorded out of order', 
     assert.deepEqual([learned.tools[0].first, learned.tools[0].last], [first, last]);
     assert.deepEqual([learned.wanted[0].first, learned.wanted[0].last], [first, last]);
   }
+});
+
+test('a rejected backdated run leaves room for requests and stays absent after restart', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-')), file = join(dir, 'events.jsonl');
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const first = { ts: 1000, sid: '0a0b0c0d', ip: '192.0.2.1', ua: 'curl/8', method: 'GET', host: 'www', path: '/first', status: 200, bytes: 1 };
+  const second = { ...first, ts: 2000, path: '/second' };
+  const maxLogBytes = Buffer.byteLength(`${JSON.stringify(first)}\n${JSON.stringify(second)}\n`);
+  const log = new Telemetry({ dir, maxLogBytes, origins: new Origins() });
+  await log.load();
+  log.record(first);
+  await log.writing;
+
+  const run = log.startRun({ from: 1 });
+  log.record(second);
+  await assert.rejects(run, /log/i);
+  assert.deepEqual(log.runs.map((r) => r.id), ['first']);
+  assert.deepEqual(parsed(await readFile(file, 'utf8')), [first, second]);
+
+  const restarted = new Telemetry({ dir, maxLogBytes, origins: new Origins() });
+  await restarted.load();
+  assert.deepEqual(restarted.runs.map((r) => r.id), ['first']);
+  assert.equal(restarted.overview('first').totals.requests, 2);
+});
+
+test('a short run marker write has the same outcome before and after restart', async (t) => {
+  for (const complete of [false, true]) await t.test(complete ? 'only the newline is missing' : 'the JSON is incomplete', async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'trapman-')), file = join(dir, 'events.jsonl'), open = fs.open;
+    t.after(() => rm(dir, { recursive: true, force: true }));
+    t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+    const first = { ts: 1000, sid: '0a0b0c0d', ip: '192.0.2.1', ua: 'curl/8', method: 'GET', host: 'www', path: '/first', status: 200, bytes: 1 };
+    const second = { ...first, ts: 2000, path: '/during-write' };
+    const log = new Telemetry({ dir, maxLogBytes: 1e6, origins: new Origins() });
+    await log.load();
+    log.record(first);
+    await log.writing;
+
+    t.mock.method(fs, 'open', async (path, flags, mode) => {
+      const handle = await open(path, flags, mode);
+      if (flags === 'a') {
+        const write = handle.write.bind(handle);
+        t.mock.method(handle, 'write', (data) => {
+          log.record(second);
+          return write(data, 0, data.length - (complete ? 1 : 2), null);
+        });
+      }
+      return handle;
+    });
+    syncBuiltinESMExports();
+
+    const saving = log.startRun({ from: 1500, name: 'Backdated run' });
+    if (complete) await saving;
+    else await assert.rejects(saving, /Incomplete run marker/);
+    await log.writing;
+    const text = await readFile(file, 'utf8');
+    assert.deepEqual(parsed(text).filter((entry) => entry.sid), [first, second]);
+    assert.equal(log.logBytes, Buffer.byteLength(text));
+
+    const restarted = new Telemetry({ dir, maxLogBytes: 1e6, origins: new Origins() });
+    await restarted.load();
+    const counts = (candidate) => candidate.overview().runs.map((r) => [r.name, r.requests]);
+    const expected = complete ? [['Run 1', 1], ['Backdated run', 1]] : [['Run 1', 2]];
+    assert.deepEqual(counts(log), expected);
+    assert.deepEqual(counts(restarted), expected);
+  });
+});
+
+test('a request that comes in while a run starts is in the same run after a restart', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-')), open = async () => { const log = new Telemetry({ dir, maxLogBytes: 1e8, origins: new Origins() }); await log.load(); return log; };
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const log = await open(), hit = () => log.record({ ts: Date.now(), sid: '0a0b0c0d', ip: '192.0.2.1', ua: 'curl/8', method: 'GET', host: 'www', path: '/', status: 200, bytes: 1 });
+  for (let i = 0; i < 3000; i++) hit();
+  // The log is still busy with those when the run is started.
+  const busy = setInterval(hit, 1), started = log.startRun();
+  try { await started; await new Promise((r) => setTimeout(r, 20)); } finally { clearInterval(busy); }
+  while (log.writing) await log.writing;
+  const counts = (l) => l.overview().runs.map((r) => r.requests);
+  assert.equal(counts(log).length, 2); assert.ok(counts(log)[1] > 0);
+  assert.deepEqual(counts(await open()), counts(log));
+});
+
+test('a request of the millisecond in which a run starts stays in the run before it', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-')), open = async () => { const log = new Telemetry({ dir, maxLogBytes: 1e6, origins: new Origins() }); await log.load(); return log; };
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const log = await open(), ts = Date.now();
+  t.mock.method(Date, 'now', () => ts);
+  log.record({ ts, sid: '0a0b0c0d', ip: '192.0.2.1', ua: 'curl/8', method: 'GET', host: 'www', path: '/', status: 200, bytes: 1 });
+  await log.startRun();
+  for (const l of [log, await open()]) assert.deepEqual(l.overview().runs.map((r) => r.requests), [1, 0]);
+});
+
+test('what a run has counted goes to the one before it when its mark cannot be written', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-')), open = fs.open;
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
+  const log = new Telemetry({ dir, maxLogBytes: 1e6, origins: new Origins() }), hit = () => log.record({ ts: Date.now(), sid: '0a0b0c0d', ip: '192.0.2.1', ua: 'curl/8', method: 'GET', host: 'www', path: '/', status: 200, bytes: 1 });
+  await log.load(); hit(); await log.writing;
+  t.mock.method(fs, 'open', async (path, flags, mode) => {
+    if (flags !== 'a') return open(path, flags, mode);
+    hit();
+    throw Object.assign(new Error('no space'), { code: 'ENOSPC' });
+  });
+  syncBuiltinESMExports();
+  await assert.rejects(log.startRun(), /log cannot be written: ENOSPC/);
+  while (log.writing) await log.writing;
+  const restarted = new Telemetry({ dir, maxLogBytes: 1e6, origins: new Origins() });
+  await restarted.load();
+  // The request itself was written after it, so nothing is missing.
+  for (const l of [log, restarted]) assert.deepEqual(l.overview().runs.map((r) => [r.id, r.requests]), [['first', 2]]);
+  assert.deepEqual([log.gaps, log.logError], [false, null]);
 });

@@ -1,4 +1,4 @@
-import { appendFile, chmod, mkdir, stat } from 'node:fs/promises';
+import { appendFile, chmod, mkdir, open, stat } from 'node:fs/promises';
 import { createReadStream, existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { join } from 'node:path';
@@ -427,7 +427,7 @@ export class Telemetry {
     this.file = dir && join(dir, 'events.jsonl');
     this.logBytes = 0; this.logFull = false; this.logError = null;
     this.torn = false; this.gaps = false; // half a line at the end; requests that are not in the log
-    this.queue = []; this.writing = null; this.missed = null;
+    this.queue = []; this.writing = null; this.missed = null; this.latest = 0;
     this.reset([]);
   }
   reset(marks) {
@@ -458,15 +458,22 @@ export class Telemetry {
   async replay(end, also = null) {
     // Requests go on arriving while the file is read: they are added after it.
     this.missed = [];
-    const marks = [];
-    const next = new Telemetry({ dir: null, maxLogBytes: 0, origins: this.origins });
     try {
-      for await (const ev of this.lines(end)) if (ev.run) marks.push(ev.run);
-      next.reset(marks);
-      for await (const ev of this.lines(end)) { also?.(ev); if (ev.sid) next.apply(ev); }
-      for (const ev of this.missed) next.apply(ev);
-      ({ all: this.all, runs: this.runs, pauses: this.pauses } = next);
+      this.useReplay(await this.readLog(end, also));
     } finally { this.missed = null; }
+  }
+  async readLog(end, also, mark = null) {
+    const marks = [];
+    for await (const ev of this.lines(end)) if (ev.run) marks.push(ev.run);
+    if (mark) marks.push(mark);
+    const next = new Telemetry({ dir: null, maxLogBytes: 0, origins: this.origins });
+    next.reset(marks);
+    for await (const ev of this.lines(end)) { also?.(ev); if (ev.sid) next.apply(ev); }
+    return next;
+  }
+  useReplay(next) {
+    for (const ev of this.missed) next.apply(ev);
+    ({ all: this.all, runs: this.runs, pauses: this.pauses } = next);
   }
 
   record(of) {
@@ -476,12 +483,12 @@ export class Telemetry {
     this.missed?.push(ev);
     if (!this.append(line)) this.gaps = true;
   }
-  // The only way into the log: nothing is queued past the limit.
+  fits(line) { return this.logBytes + Number(this.torn) + Buffer.byteLength(line) <= this.maxLogBytes; }
+  // The way into the log for everything but the mark of a run: nothing is queued past the limit.
   append(line) {
     if (!this.file) return true;
-    const bytes = Buffer.byteLength(line);
-    if (this.logBytes + Number(this.torn) + bytes > this.maxLogBytes) { this.logFull = true; return false; }
-    this.logBytes += bytes;
+    if (!this.fits(line)) { this.logFull = true; return false; }
+    this.logBytes += Buffer.byteLength(line);
     this.queue.push(line);
     this.writing ??= this.drain();
     return true;
@@ -517,37 +524,73 @@ export class Telemetry {
       this.pauses.push({ from: ev.ts, quiet: ev.ts - last, ip: ev.ip });
       if (this.pauses.length > MAX_PAUSES) this.pauses.shift();
     }
+    this.latest = Math.max(this.latest, ev.ts);
     this.all.apply(ev);
     this.runs.findLast((r) => r.from <= ev.ts)?.stats.apply(ev);
   }
 
+  async writeRunMark(line) {
+    const data = Buffer.from(line);
+    this.logBytes += data.length;
+    let written = 0, error = null;
+    try {
+      if (this.torn) {
+        const added = await endLine(this.file);
+        this.logBytes += added;
+        this.torn = false;
+      }
+      const file = await open(this.file, 'a', 0o600);
+      try { ({ bytesWritten: written } = await file.write(data)); } finally { await file.close(); }
+    } catch (e) { error = e.code || String(e); }
+    this.logBytes -= data.length - written;
+    if (written) this.torn = written < data.length;
+    // The full JSON object is already readable even if only its newline is missing.
+    if (written < data.length - 1) {
+      this.logFull = false;
+      this.logError = error || 'Incomplete run marker';
+      throw new Error(`The log cannot be written: ${this.logError}`);
+    }
+    this.logError = error;
+  }
+
   // Starts a run now, or at an earlier moment that then splits what was counted.
+  // It counts only when its mark is in the log, so that a restart finds the same runs.
   async startRun({ name, from } = {}) {
     if (this.missed || this.starting) throw new Error('Another run is being started');
     if (this.runs.length >= MAX_RUNS) throw new Error(`There are ${MAX_RUNS} runs already`);
-    const now = Date.now(), past = from !== undefined && from !== null;
-    if (past && (!Number.isSafeInteger(from) || from < 1 || from > now)) throw new Error('The start must be in the past');
-    if (past && (this.gaps || !this.file)) throw new Error('Only possible while everything is in the log');
-    if (this.runs.some((r) => r.from === (past ? from : now))) throw new Error('A run starts at that moment already');
-    const mark = { id: `r${now.toString(36)}`, name: String(name || '').trim().slice(0, 60) || `Run ${this.runs.length + 1}`, from: past ? from : now };
-    const line = `${JSON.stringify({ ts: now, run: mark })}\n`, bytes = Buffer.byteLength(line);
-    if (!past && this.file && (this.logFull || this.logBytes + Number(this.torn) + bytes > this.maxLogBytes)) { this.logFull = true; throw new Error('The log is full'); }
+    const past = from !== undefined && from !== null, lost = () => { if (past && (this.gaps || !this.file)) throw new Error('Only possible while everything is in the log'); };
+    if (past && (!Number.isSafeInteger(from) || from < 1 || from > Date.now())) throw new Error('The start must be in the past');
+    lost();
     this.starting = true;
     try {
-      // The mark goes into the log only after the log is known to be writable.
       while (this.writing) await this.writing;
-      if (this.logError) throw new Error(`The log cannot be written: ${this.logError}`);
-      if (past && this.gaps) throw new Error('Only possible while everything is in the log');
-      if (!this.append(line)) throw new Error(past ? 'Only possible while everything is in the log' : 'The log is full');
+      lost();
+      // A run that starts now starts here, not before the wait: what came in meanwhile is in the old one,
+      // also when it came in this very millisecond.
+      const now = Date.now(), mark = { id: `r${now.toString(36)}`, name: String(name || '').trim().slice(0, 60) || `Run ${this.runs.length + 1}`, from: past ? from : now + (this.latest === now) };
+      if (this.runs.some((r) => r.from === mark.from)) throw new Error('A run starts at that moment already');
+      const line = `${JSON.stringify({ ts: now, run: mark })}\n`;
+      this.missed = [];
+      const next = past ? await this.readLog(this.logBytes, null, mark) : null;
+      // Check requests from the replay before committing the new run to disk.
+      while (this.writing) await this.writing;
+      lost();
+      if (this.file && !this.fits(line)) throw new Error('The run does not fit in the event log');
       if (!past) this.runs.push({ ...mark, stats: new Stats(this.origins, this.all) });
-      while (this.writing) await this.writing;
-      if (this.logError) {
-        if (!past) { const at = this.runs.findIndex((r) => r.id === mark.id); if (at !== -1) this.runs.splice(at, 1); }
-        throw new Error(`The log cannot be written: ${this.logError}`);
+      if (this.file) {
+        // Keep other writes queued until the outcome of the marker write is known.
+        const saved = this.writeRunMark(line);
+        this.writing = saved.catch(() => {}).then(() => this.drain());
+        try { await saved; } catch (e) { if (!past) this.dropRun(mark); throw e; }
       }
-      if (past) await this.replay(this.logBytes);
-    } finally { this.starting = false; }
-    return mark;
+      if (past) this.useReplay(next);
+      return mark;
+    } finally { this.missed = null; this.starting = false; }
+  }
+  // Its mark is not in the log: what it has counted belongs to the run before it.
+  dropRun(mark) {
+    this.runs = this.runs.filter((r) => r.id !== mark.id);
+    for (const ev of this.missed) if (ev.ts >= mark.from) this.runs.findLast((r) => r.from <= ev.ts)?.stats.apply(ev);
   }
 
   // 'all', the id of a run, or nothing for the newest run.
