@@ -37,6 +37,8 @@ test('a letter is in one language from the greeting to the end', () => {
   for (const m of tr) { assert.ok(TURKISH.bye.some((b) => m.body.includes(`\n${b}\n`)), m.body); assert.ok(!/\b(the|and|with|token|message|January|December|November)\b/.test(m.body.split('\n\n').slice(0, -1).join(' ')) && !m.subject.startsWith('Re: '), m.body); }
   for (const m of en) assert.ok(!TURKISH.bye.some((b) => m.body.includes(`\n${b}\n`)) && !m.subject.startsWith(TURKISH.reply), m.body);
   for (const m of mails) assert.ok(!/undefined|\{\w+\}/.test(m.body), m.body);
+  // Nobody writes about himself as if about somebody else.
+  for (const m of tr) { const blocks = m.body.trim().split('\n\n'), name = blocks.at(-1).split('\n').at(-2); assert.ok(!blocks.slice(1, -1).join(' ').includes(name), m.body); }
   // An answer has the language of the letter before it.
   for (const m of mails.filter((x) => x.thread)) assert.equal(isTurkish(ask(box, m.thread)), isTurkish(m));
 });
@@ -69,7 +71,15 @@ test('the search finds Turkish words, with and without their own letters', () =>
   assert.ok(total('fatura') > 0); assert.ok(total('ödeme') > 0); assert.equal(total('ödeme'), total('odeme')); assert.equal(total('ÖDEME'), total('odeme'));
 });
 
+test('people in a Turkish part are paid into Turkish accounts, all others as before', () => {
+  const db = box.replace('mail', 'db'), slips = (world, label) => Array.from({ length: 200 }, (_, i) => world.vary.payslip(label, i + 1).account);
+  assert.ok(slips(w, db).every((a) => /^TR\*\* \*{4} \*{4} \d{4}$/.test(a)));
+  const other = parts.find((l) => !w.vary.tongue(l)).replace('mail', 'db'), off = makeWorld(makeSeed('tongue-tongue-tongue-tongue-1'), loadConfig({ TRAP_COMPACT: '1' }));
+  assert.deepEqual(slips(w, other), slips(off, other)); assert.ok(slips(off, db).every((a) => !a.startsWith('TR')));
+});
+
 test('addresses of people with Turkish names are plain', () => {
   const people = Array.from({ length: 90 }, (_, i) => w.vary.member(box, i + 1));
+  assert.ok(people.every((p) => !TURKISH.last.some((x) => p.name.includes(`${x}-`))));
   assert.ok(people.filter((p) => /[ğışçöüİŞÇÖÜ]/.test(p.name)).length > 20); assert.ok(people.every((p) => /^[a-z0-9._-]+$/.test(p.login) && /^[a-z0-9.@-]+$/.test(p.email)));
 });
