@@ -8,6 +8,12 @@ import { unescaped } from './traces.js';
 // Every gap in these has an upper limit, and only the start of a request is read:
 // whoever sends the text also chooses how long the search takes.
 const READ = 16384;
+// Addresses that only the server itself can reach: private networks, the metadata service of
+// further clouds, and 127.0.0.1 in disguise, as one number, in hex or octal or inside IPv6.
+const INNER = new RegExp(`${/[=":]\s*"?(https?|gopher|file|dict):\/\/(169\.254\.169\.254|localhost|127\.|0\.0\.0\.0|\[::1?\]|metadata\.)|=(gopher|file|dict):\/\//.source}|[=":]\\s{0,9}"?(?:https?|ftp|wss?)://(?:[^\\s/@"'<>]{0,80}@)?(?:${[
+  '10\\.\\d', '192\\.168\\.', '172\\.(?:1[6-9]|2\\d|3[01])\\.', '169\\.254\\.', '127\\.', 'localhost\\b', '100\\.100\\.100\\.200', '\\[(?:::1?\\]|::ffff:|f[cd][0-9a-f]{2}:|fe80:)',
+  '(?:\\d{8,10}|0x[0-9a-f]{8}|0)(?=[:/?#\\s"\'&]|$)', '0x7f\\.', '0+177\\.', '(?:[\\w-]{1,40}\\.){0,5}(?:localtest\\.me|nip\\.io|sslip\\.io)\\b',
+].join('|')})`, 'i');
 const LOOKUP = /\$\{(?:(?:jndi|lower|upper|env):|::-)/i;
 const TECHNIQUES = [
   ['SQL injection', /('|"|\b\d+)\s*(or|and)\s+['"\d(]|union\s+(all\s+)?select|(sleep|benchmark|pg_sleep|waitfor delay)\s*[( ]|'\s*(--|;|#)|information_schema/i],
@@ -20,7 +26,7 @@ const TECHNIQUES = [
   ['Unsafe deserialization', /(?<![\w+/])(?:rO0AB[\w+/]|AAEAAAD\/{4})|\xac\xed\x00\x05|\bO:\d{1,4}:"[\w\\]{1,100}":\d{1,4}:\{|!!python\/object/],
   ['Template injection', /\{\{[^{}\n]{0,80}[*.(][^{}\n]{0,80}\}\}|\$\{\s{0,9}\d{1,9}\s{0,9}\*\s{0,9}\d|<%=|#\{[^{}\n]{0,200}\}/i],
   ['Log4Shell', LOOKUP],
-  ['Server-side request forgery', /[=":]\s*"?(https?|gopher|file|dict):\/\/(169\.254\.169\.254|localhost|127\.|0\.0\.0\.0|\[::1?\]|metadata\.)|=(gopher|file|dict):\/\//i],
+  ['Server-side request forgery', INNER],
   ['XML entity injection', /<!ENTITY|<!DOCTYPE[^>]{1,300}?SYSTEM/i],
   ['NoSQL injection', /\[\$(ne|gt|lt|regex|where|in)\]|"\$(ne|gt|lt|regex|where)"/i],
 ];
