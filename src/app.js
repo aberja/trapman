@@ -31,7 +31,7 @@ export async function startApp(cfg, secret, { persist = true } = {}) {
   await capture.load({ version: VERSION, node: process.version, domain: cfg.domain, epoch: cfg.epoch });
   const trap = createTrap({ cfg, world, handle: makeServices(world, adapt), telemetry, capture, adapt, firewall: new Firewall({ world, on: cfg.firewall }) });
   const access = new Access(persist ? cfg.dataDir : null);
-  const dash = createDashboard({ access, telemetry, capture, adapt, firewall: cfg.firewall, domain: cfg.domain });
+  const dash = createDashboard({ access, telemetry, capture, adapt, firewall: cfg.firewall, domain: cfg.domain, company: cfg.company });
   const port = await listen(trap, cfg.port, cfg.host);
   const dashPort = await listen(dash, cfg.dashPort, cfg.dashHost);
   const close = async () => {

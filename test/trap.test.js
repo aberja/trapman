@@ -347,7 +347,10 @@ test('the dashboard is local only and read only', async () => {
   assert.deepEqual([map.domain, map.nodes[0].label], [app.world.base, 'www']);
   assert.equal((await ask('/api/map/00000000')).status, 404);
   assert.equal((await ask('/map.js')).status, 200);
-  assert.equal((await ask('/api/overview')).status, 200);
+  const shown = JSON.parse((await ask('/api/overview')).text);
+  assert.deepEqual([shown.company, shown.domain], [cfg.company, cfg.domain], 'it says which box it is');
+  assert.match((await ask('/')).text, /<h1>[^\n]*id="box"/);
+  assert.match((await ask('/client.js')).text, /\$\('box'\)\.textContent = [^\n]*data\.company[^\n]*data\.domain/);
   assert.equal((await ask('/api/overview', { host: 'evil.test' })).status, 403);
   assert.equal((await ask('/', {}, 'POST')).status, 405);
   for (const h of [{}, { origin: 'http://evil.test', 'content-type': 'application/json' }, { origin: `http://localhost:${app.dashPort}`, 'content-type': 'text/plain' }]) assert.equal((await ask('/api/runs', h, 'POST')).status, 403);

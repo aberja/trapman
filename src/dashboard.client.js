@@ -206,6 +206,8 @@ async function refresh() {
   try {
     const data = await get(`/api/overview${q}`);
     if (asked !== run) return; // another run was chosen meanwhile
+    // Several of these may be open side by side, one for each box.
+    $('box').textContent = `${data.company}, ${data.domain}`; document.title = `${data.company} - Trapman`;
     renderRuns(data);
     renderTiles(data.totals, data.whole);
     renderSessions(data);
