@@ -471,7 +471,7 @@ export class Telemetry {
     const line = `${JSON.stringify(of)}\n`, ev = JSON.parse(line);
     this.apply(ev);
     this.missed?.push(ev);
-    if (this.file && this.logBytes + line.length > this.maxLogBytes) { this.logFull = true; return; }
+    if (this.file && this.logBytes + Buffer.byteLength(line) > this.maxLogBytes) { this.logFull = true; return; }
     this.append(line);
   }
   append(line) {
