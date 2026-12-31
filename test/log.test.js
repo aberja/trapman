@@ -221,3 +221,26 @@ test('the event log also goes on when nothing about the file could be read', asy
   assert.deepEqual(parsed(await readFile(file, 'utf8')), [ev, ev]);
   assert.deepEqual([log.logBytes, log.logFull, log.logError], [size * 2, false, null]);
 });
+
+test('first seen uses request time even when events are recorded out of order', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'trapman-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const open = async () => {
+    const log = new Telemetry({ dir, maxLogBytes: 1e6, origins: new Origins() });
+    await log.load();
+    return log;
+  };
+  const first = 1000, last = 2000;
+  const ev = { ts: last, sid: '0a0b0c0d', ip: '192.0.2.1', ua: 'curl/8', method: 'GET', host: 'www', path: '/missing', status: 404, bytes: 1 };
+  const log = await open();
+  log.record(ev);
+  log.record({ ...ev, ts: first });
+  await log.writing;
+
+  for (const candidate of [log, await open()]) {
+    const { sessions, learned } = candidate.overview();
+    assert.deepEqual([sessions[0].first, sessions[0].last], [first, last]);
+    assert.deepEqual([learned.tools[0].first, learned.tools[0].last], [first, last]);
+    assert.deepEqual([learned.wanted[0].first, learned.wanted[0].last], [first, last]);
+  }
+});
