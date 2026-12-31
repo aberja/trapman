@@ -13,6 +13,8 @@ needed for the [public server](#deploy-on-a-server-with-cloudflare).
 
 🎬 **Prefer to watch?** [The story in a 4 minute film](https://www.youtube.com/watch?v=jPYf-i054nk)
 
+Made by [Champike Munasinghe](https://www.linkedin.com/in/champike/).
+
 A real agent finding its way in, drawn from the visitor log with invented names.
 "+3" stands for three more hosts at that place:
 
@@ -535,5 +537,6 @@ with ARTEX or the people behind it, and we do not endorse it or recommend using 
 
 ## Licence
 
-[Apache 2.0](LICENSE). Use it, change it and build on it, also at work. If you pass it on, keep the licence and the
-[NOTICE](NOTICE) file with the credit, and say which files you changed. Contributions come under the same licence.
+Copyright 2026 Champike Munasinghe, [Apache 2.0](LICENSE). Use it, change it and build on it, also at work. If you pass
+it on, keep the licence and the [NOTICE](NOTICE) file with the credit, and say which files you changed. Contributions
+come under the same licence.
