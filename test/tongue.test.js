@@ -1,4 +1,4 @@
-// Parts of the group that write Turkish, with TRAP_COMPACT=1.
+// Parts of the group that write Turkish, with TRAP_COMPACT=1 and TRAP_LANGUAGE=tr.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadConfig } from '../src/config.js';
@@ -9,7 +9,7 @@ import { Adapt } from '../src/adapt.js';
 import { AFFAIRS } from '../src/letters.js';
 import { TURKISH } from '../src/letters.tr.js';
 
-const SID = '0a0b0c0d', w = makeWorld(makeSeed('tongue-tongue-tongue-tongue-1'), loadConfig({ TRAP_COMPACT: '1' })), adapt = new Adapt({ world: w, on: false }), handle = makeServices(w, adapt);
+const SID = '0a0b0c0d', w = makeWorld(makeSeed('tongue-tongue-tongue-tongue-1'), loadConfig({ TRAP_COMPACT: '1', TRAP_LANGUAGE: 'tr' })), adapt = new Adapt({ world: w, on: false }), handle = makeServices(w, adapt);
 const ask = (label, path) => { const u = new URL(path, 'http://x'), out = adapt.during(w.epoch, () => handle({ host: w.resolve(w.hostName(label)), path: u.pathname, q: u.searchParams, method: 'GET', sid: SID, auth: true, requestId: 'x', now: w.epoch, reveals: [] })); return /^[{[]/.test(out.body) ? JSON.parse(out.body) : out.body; };
 const parts = Array.from({ length: 400 }, (_, i) => `mail-${w.compact.place(i + 1)}-01`), turkish = parts.filter((l) => w.vary.tongue(l)), box = turkish[0];
 const letters = (label, boxes) => boxes.flatMap((n) => ask(label, `/api/mailboxes/${n}`).items.map((m) => ask(label, m.href)));
@@ -20,6 +20,15 @@ test('some parts write Turkish, the company itself does not', () => {
   for (const l of ['mail', 'mail-gdn-01', 'db-ham-01']) assert.equal(w.vary.tongue(l), null);
   assert.ok(letters('mail', [1, 2, 3, 4, 5, 6]).every((m) => !isTurkish(m) && !m.subject.startsWith(TURKISH.reply)));
   assert.ok(TURKISH.towns.includes(w.compact.sites(box)[0][1]));
+});
+
+test('without the setting everybody writes English, and a wrong one is refused', () => {
+  const plain = makeWorld(makeSeed('tongue-tongue-tongue-tongue-1'), loadConfig({ TRAP_COMPACT: '1' }));
+  for (const l of parts) assert.equal(plain.vary.tongue(l), null);
+  assert.ok(!TURKISH.towns.includes(plain.compact.sites(box)[0][1]));
+  assert.deepEqual(loadConfig({ TRAP_COMPACT: '1', TRAP_LANGUAGE: ' TR, tr' }).languages, ['tr']); assert.deepEqual(loadConfig({}).languages, []);
+  for (const wrong of ['turkish', 'tr;xx', 'constructor']) assert.throws(() => loadConfig({ TRAP_COMPACT: '1', TRAP_LANGUAGE: wrong }), /TRAP_LANGUAGE must be/, wrong);
+  assert.throws(() => loadConfig({ TRAP_LANGUAGE: 'tr' }), /TRAP_COMPACT/);
 });
 
 test('a letter is in one language from the greeting to the end', () => {
@@ -33,13 +42,19 @@ test('a letter is in one language from the greeting to the end', () => {
 });
 
 test('the affairs have the form of the English ones, and no name has an ending', () => {
+  // Endings follow the vowels of a name that is not known yet, and so do the words
+  // "da" and "mi" after it: "Yılmaz da", but "Demir de".
+  const ending = /\}(?:['’\p{L}]|\s+(?:[dt][ae]|m[ıiuü]\p{L}*)(?!\p{L}))/u;
+  for (const s of ['{town}da', "{town}'da", '{who} da biliyor', '{who} de.', '{who} mi?', '{who} mıydı?']) assert.match(s, ending); assert.doesNotMatch('{who} dağıtıyor, {who} ile, {town} ofisinde', ending);
   assert.deepEqual(Object.keys(TURKISH.AFFAIRS), Object.keys(AFFAIRS));
   for (const a of Object.values(TURKISH.AFFAIRS).flat()) {
     assert.equal(a.lines.length, 5, a.subject); assert.equal(new Set(a.lines).size, 5);
-    // The ending would have to follow the vowels of a name that is not known yet.
-    for (const line of a.lines) { assert.ok(!/\}['’\p{L}]/u.test(line), line); assert.ok(/^[\p{Lu}\d{]/u.test(line) && /[.?!]$/.test(line), line); }
+    for (const line of a.lines) { assert.doesNotMatch(line, ending); assert.ok(/^[\p{Lu}\d{]/u.test(line) && /[.?!]$/.test(line), line); }
   }
-  for (const s of [...TURKISH.lead, ...TURKISH.nolead, ...TURKISH.hi]) assert.ok(!/\}['’\p{L}]/u.test(s), s);
+  // The sentences around it: every way they can come out.
+  const around = new Set(); for (let i = 0; i < 5 * 7 ** 3; i++) around.add(TURKISH.more((l, k) => l[(k === 0 ? i % 5 : Math.floor(i / (5 * 7 ** (k - 1)))) % l.length]));
+  assert.ok(around.size > 60, `${around.size}`);
+  for (const s of [...around, ...TURKISH.lead, ...TURKISH.nolead, ...TURKISH.hi]) assert.doesNotMatch(s, ending);
 });
 
 test('a lead in a Turkish letter works', () => {
