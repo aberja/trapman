@@ -4,8 +4,6 @@
 // two ways lead on from them to the next six. Names are numbered, db-gdn-03, and every
 // list of a host keeps coming back to the same few neighbours. The maze goes on through
 // new parts, not through ever more hosts in one.
-import { TURKISH } from './letters.tr.js';
-
 export const HOME = [['gdn', 'Gdansk'], ['ham', 'Hamburg'], ['rtm', 'Rotterdam'], ['got', 'Gothenburg'], ['rix', 'Riga'], ['osl', 'Oslo']];
 const SERVICES = { api: 12, git: 3, ci: 4, store: 6, metrics: 3, config: 3, vault: 5, net: 1, idp: 2, mail: 2, pay: 3, vpn: 2, db: 14 };
 // Ordinary machines: applications answer a little, the rest only turns people away.
@@ -22,7 +20,7 @@ const UNITS = HEAD.length * MIDDLE.length * TAIL.length, CIRCLE = 6, CIRCLES = M
 const STEP = 5003;
 let BACK = 1; while ((BACK * STEP) % UNITS !== 1) BACK++;
 
-export function makeCompany(seed, THEME_KEYS, cities) {
+export function makeCompany(seed, THEME_KEYS, cities, languages = []) {
   const { int, pick, hex } = seed;
   // The company itself is as above. No two of the others have the same size.
   const sizes = new Map();
@@ -96,8 +94,9 @@ export function makeCompany(seed, THEME_KEYS, cities) {
   // The mail server that belongs to a host.
   const mail = (label) => { const u = unit(label); return u ? name(u, 'mail', 0) : 'mail'; };
   const place = (u) => (u ? code(u) : null);
-  // Some parts are in Turkey and write Turkish. The company itself writes English.
-  const tongue = (u) => (u && int(8, 'tongue', u) === 0 ? TURKISH : null);
+  // With TRAP_LANGUAGE some parts are abroad and write their own language. The company
+  // itself writes English, and without the setting everybody does.
+  const tongue = (u) => (u && languages.length && int(8, 'tongue', u) === 0 ? pick(languages, 'language', u) : null);
   // Where the data of a kind of system is at home: the others of the same part are
   // copies of it, and say the same.
   const main = (label, role) => { const u = unit(label); return u ? name(u, role, 0) : { net: 'netbox', idp: 'sso' }[role] ?? role; };

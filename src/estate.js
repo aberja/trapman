@@ -218,7 +218,7 @@ export function makeEstate(world, { json, page, link, list, num, notFound, denie
   const nowOf = (ctx) => Math.max(ctx.now ?? world.epoch, world.epoch), everybody = (ctx) => heads(ctx.host.label) + V.joined(ctx.host.label, ctx.now), subjectOf = (label, t, k) => { const a = affairOf(label, t); return `${k ? a.tongue?.reply ?? 'Re: ' : ''}${a.affair.subject}`; };
   // Boxes are counted from the oldest message on.
   const headOf = (label, box, n, { at, k, t }) => ({ id: `${box}-${n}`, date: new Date(at).toISOString().replace('.000', ''), from: staff(label, t.pair[k % 2]).email, to: staff(label, t.pair[1 - (k % 2)]).email, subject: subjectOf(label, t, k), href: `/api/messages/${box}-${n}` });
-  // Where letters are in Turkish, "şifre" is found as "sifre" too, as in a real archive.
+  // Where letters are in another language, "şifre" is found as "sifre" too, as in a real archive.
   const local = (label) => V.tongue(label), searched = (label, s) => (local(label) ? fold(s) : s).toLowerCase();
   // The search knows the last months of some of the boxes, and is renewed now and then.
   const found = new Map();

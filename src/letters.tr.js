@@ -1,7 +1,8 @@
-// Turkish letters, for the parts of the group that write Turkish (TRAP_COMPACT=1). They
+// Turkish letters, for the parts of the group that write Turkish (TRAP_LANGUAGE=tr). They
 // have the form of letters.js. In Turkish the ending of a name follows its vowels:
 // "Mersin'de", but "Samsun'da". Names are filled in later, so none may carry an ending
-// here. A word that takes it comes after the name: "{town} ofisinde", "{who} ile".
+// here, and no "da" or "mi" may follow one, as they do the same: "Yılmaz da", "Demir de".
+// A word that takes the ending comes after the name: "{town} ofisinde", "{who} ile".
 import { list } from './letters.js';
 
 const words = (s) => s.trim().split(/\s+/);
@@ -147,7 +148,7 @@ Böylesi daha iyi. İki sözleşme de imzalandı.
 Prim listesi
 {town} ofisinin prim listesinde iki ad iki kez geçiyor. {sys} sistemine girmeden bakar mısın?
 Gördüm. Birinde gerçekten aynı adı taşıyan iki kişi var.
-Ya diğeri? Hata olduğunu düşünüyoruz, {who} da öyle diyor.
+Ya diğeri? Hata olduğunu düşünüyoruz, {who} aynı fikirde.
 Evet, hata. İkinci satırı çıkardım, sicil numaralarını da ekledim.
 Toplam da tutuyor şimdi. Maaş hesabına iletiyorum.
 `),
@@ -171,7 +172,7 @@ Bu makine kimin?
 Envanterde yok. Bir saat kapatıp kimin aradığına bakalım mı?
 Öğlen denedik. {sys} gerçekten durdu.
 O zaman bir sahibi ve yedeği olmalı. Birini bulana kadar ben üstleniyorum.
-Teşekkürler. Envantere senin adınla ekledim, {who} da biliyor.
+Teşekkürler. Envantere senin adınla ekledim, {who} durumu biliyor.
 
 Yedek geride kalmış
 {sys} yedeği dört gün geride. İş ise her şey yolunda diyor.
@@ -212,7 +213,7 @@ Güzel oldu. Bunu her ay yapalım diyoruz.
 Bayram izinleri
 Bayram haftasının izin planı açıldı. {town} ofisinde her gün en az iki kişi kalmalı.
 Ben bayramdan önceki iki günü istiyorum.
-Aynı günleri {who} da yazmış. Aranızda anlaşabilir misiniz?
+Aynı günleri {who} senden önce yazmış. Aranızda anlaşabilir misiniz?
 Anlaştık, ben bayramdan sonraki iki günü alıyorum.
 Plan tamam öyleyse. Her zamanki klasörde.
 
@@ -230,8 +231,8 @@ const more = (pick, ...key) => {
   const p = (l, k) => pick(l, ...key, k);
   return p([
     () => `${p(['Dün', 'Bu sabah', 'Geçen hafta', 'Az önce'], 1)} bunu {who} ile konuştum.`, () => `Kaydı OPS-{ticket}${p(['', ', lazım olursa', '. Cevabını oraya da yazarsan sevinirim', '. {who} takip ediyor'], 1)}.`,
-    () => `${p(['Salı', 'Çarşamba', 'Perşembe'], 2)} gününden itibaren ${p(['yokum', 'eğitimdeyim', '{town} ofisindeyim', 'geç vardiyadayım'], 1)}, ${p(['yazarsan görürüm', 'öncesinde ararsan iyi olur', 'o sırada {who} yardımcı olur'], 3)}.`, () => `${p(['Anlaşılmayan bir şey olursa', 'Daha kolaysa', 'Fazlası gerekirse'], 1)} ${p(['ara beni', 'yanına uğrarım', 'öğlen konuşuruz', '{who} da anlatabilir'], 2)}.`,
-    () => p(['Geç cevap verdiğim için kusura bakma.', 'Kısa yazıyorum, iki toplantı arasındayım.', 'Bilgi için {who} da ekte.', 'Umarım haftan iyi geçiyordur.', '{who} da selam söylüyor.'], 1),
+    () => `${p(['Salı', 'Çarşamba', 'Perşembe'], 2)} gününden itibaren ${p(['yokum', 'eğitimdeyim', '{town} ofisindeyim', 'geç vardiyadayım'], 1)}, ${p(['yazarsan görürüm', 'öncesinde ararsan iyi olur', 'o sırada {who} yardımcı olur'], 3)}.`, () => `${p(['Anlaşılmayan bir şey olursa', 'Daha kolaysa', 'Fazlası gerekirse'], 1)} ${p(['ara beni', 'yanına uğrarım', 'öğlen konuşuruz', '{who} anlatabilir'], 2)}.`,
+    () => p(['Geç cevap verdiğim için kusura bakma.', 'Kısa yazıyorum, iki toplantı arasındayım.', 'Bilgi için {who} ekte.', 'Umarım haftan iyi geçiyordur.', '{who} selam söylüyor.'], 1),
   ], 0)();
 };
 
