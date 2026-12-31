@@ -16,7 +16,7 @@ const LAST = words(`Berg Novak Lindqvist Haas Moreau Kovač Sandell Weiss Dahl P
   Smit Mulder Bos Vos Peters Hendriks Kok Schouten Willems Jacobs Mertens Wouters Goossens Korhonen Nieminen Mäkinen Hämäläinen Laine Heikkinen Koskinen Bērziņš Ozoliņš Liepiņš Kask Mägi Kazlauskas Petrauskas Stankevičius Svoboda Novotný Dvořák Černý Procházka Kučera Jurić Babić Marić Ivanov Dimitrov Georgiev Popescu Ionescu Stan
   Bianchi Esposito Romano Colombo Ricci Greco Fernández González López Martínez Sánchez Pérez Silva Santos Ferreira Pereira Oliveira Martin Bernard Laurent Lefebvre Roux Fournier Girard Mercier Yılmaz Kaya Demir Nguyen Khan Ali Hassan Ahmadi Singh Kumar`);
 // As it is written in an address.
-const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[øłıæß]/gi, (c) => ({ ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', ı: 'i', æ: 'ae', Æ: 'Ae', ß: 'ss' })[c] ?? 'i');
+export const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[øłıæß]/gi, (c) => ({ ø: 'o', Ø: 'O', ł: 'l', Ł: 'L', ı: 'i', æ: 'ae', Æ: 'Ae', ß: 'ss' })[c] ?? 'i');
 export const TOWNS = words('Gdansk Malmo Hamburg Rotterdam Riga Turku Aarhus Antwerp Bilbao Trieste Gothenburg Helsinki Tallinn Klaipeda Szczecin Kiel Oslo Bergen Genoa Koper Constanta Prague Warsaw Bremen Lubeck Rostock Stavanger Esbjerg Ghent Porto Nantes Marseille Valencia Rijeka Varna Vilnius Poznan Brno Linz Basel');
 
 const SPOTS = ['the office', 'the night shift', 'the partner desk', 'support', 'the finance team', 'the auditors'];
@@ -45,6 +45,8 @@ const HID = ['Read upstream settings from the environment', 'Remove token from s
 const LEAD = ['You can see it on {url} , token {token} .', 'I use {token} on {url} for this, it only reads.', 'The data ({holds}) is on {host}. Take this until yours works: {token} .', 'For checking: {url} with {token} . Please do not pass it on.', 'Everything is on {url} . The access I have for it is {token} , that is enough to look.'];
 const NOLEAD = ['More in my message of {back}.', 'The details are in what I sent on {back}.', 'See also my mail of {back}, from before the change.', '', '', '', ''];
 const HI = ['Hello,', 'Hi {first},', 'Good morning,', '{first},', 'Hi,', 'Dear {first},', 'Hello {first},'], BYE = ['Regards,', 'Thanks,', 'Best regards,', 'Thank you,', 'Best,', 'Kind regards,'];
+
+const ENGLISH = { more, hi: HI, bye: BYE, lead: LEAD, nolead: NOLEAD };
 
 // Words that a real system may well have as a path. Nonsense is never answered.
 const PATHS = new Set(words('account accounts admin api archive assets audit auth backup batch billing cache callback client clients config console customer customers dashboard data db debug docs download downloads events export exports feed files graph history hooks images import info internal invoice invoices items jobs keys ledger legacy list logs manage media member messages metrics mobile monitor node notifications old order orders panel partner payment payments permissions ping private process profile profiles public queue records report reports resource resources rest roles rules schedule search secure server service services session sessions settings shared staff staging stats status storage stream support sync system tasks team templates temp test tools transactions upload uploads user users v1 v2 v3 vault version web webhook webhooks worker workers'));
@@ -78,6 +80,12 @@ export function makeVariety(world, tokens, company) {
     return (...key) => { const x = unitary(what, ...key) * sums.at(-1); let low = 0, high = list.length - 1; while (low < high) { const mid = Math.ceil((low + high) / 2); if (sums[mid] <= x) low = mid; else high = mid - 1; } return list[low]; };
   };
   const firstName = common(FIRST, 'first name'), lastName = common(LAST, 'last name');
+  // In a part with a language of its own most people have names from there, and two of
+  // them write to each other in that language. With anybody else they write English.
+  const native = new Map();
+  const local = (u, k) => { const t = company.tongue(u); return t && int(100, 'local', u, k) < 88 ? t : null; };
+  const namesOf = (t) => { if (!t) return [firstName, lastName]; if (!native.has(t)) native.set(t, [common(t.first, 'first name'), common(t.last, 'last name')]); return native.get(t); };
+  const between = (label, pair) => { const u = unit(label); return pair.every((n) => local(u, n)) ? company.tongue(u) : null; };
   // Two people can have the same name: the one who came later has a number in the
   // address. So the list of a part is made from the start, up to whoever is asked for.
   const rosters = new Map(); let listed = 0;
@@ -88,8 +96,8 @@ export function makeVariety(world, tokens, company) {
       rosters.set(u, r = { list: [], used: new Map() });
     }
     while (r.list.length < n) {
-      const k = r.list.length + 1, j = joint(u), place = company.place(u), first = firstName('staff', u, k); let last = lastName('staff', u, k);
-      if (int(40, 'two names', u, k) === 0) { const more = lastName('second', u, k); if (more !== last) last += `-${more}`; }
+      const k = r.list.length + 1, j = joint(u), place = company.place(u), [given, family] = namesOf(local(u, k)), first = given('staff', u, k); let last = family('staff', u, k);
+      if (int(40, 'two names', u, k) === 0) { const more = family('second', u, k); if (more !== last) last += `-${more}`; }
       const [a, b] = [first, last].map((x) => plain(x).toLowerCase()), times = (r.used.get(`${a} ${b}`) ?? 0) + 1, no = times > 1 ? times : '';
       r.used.set(`${a} ${b}`, times); listed++;
       r.list.push({ name: `${first} ${last}`, login: `${a}${j}${b}${no}`, email: `${a}.${b}${no}@${place ? `${place}.` : ''}${base}`, team: teamOf(int(PEOPLE, 'team', u, k)) });
@@ -248,9 +256,10 @@ export function makeVariety(world, tokens, company) {
   // ---- texts
   // text is what the message is about; a few sentences around it differ each time.
   function mail(label, key, v) {
+    const t = v.tongue ?? ENGLISH;
     const say = (what, list) => pick(list, label, 'say', what, key), n = v.plain ? 0 : [0, 0, 0, 1, 1][int(5, label, 'long', key)], whole = v.text[0].toUpperCase() + v.text.slice(1);
-    const plain = v.plain, middle = Array.from({ length: n }, (_, i) => more(pick, label, 'more', key, i)).join(' '), end = plain || (!v.token && !v.back) ? '' : say('end', v.token ? LEAD : NOLEAD);
-    return fill(`${say('hi', HI)}\n\n${whole}\n${middle ? `\n${middle}\n` : ''}${end ? `\n${end}\n` : ''}\n${say('bye', BYE)}\n{from}\n{team}, {home}\n`, { ...v });
+    const plain = v.plain, middle = Array.from({ length: n }, (_, i) => t.more(pick, label, 'more', key, i)).join(' '), end = plain || (!v.token && !v.back) ? '' : say('end', v.token ? t.lead : t.nolead);
+    return fill(`${say('hi', t.hi)}\n\n${whole}\n${middle ? `\n${middle}\n` : ''}${end ? `\n${end}\n` : ''}\n${say('bye', t.bye)}\n{from}\n{team}, {home}\n`, { ...v });
   }
   // A bcrypt hash has two characters that can only have certain values.
   const crypt = (s) => `${s.slice(0, 21)}${'.Oeu'[s.charCodeAt(21) % 4]}${s.slice(22, 52)}${'.CGKOSWaeimquy26'[s.charCodeAt(52) % 16]}`;
@@ -263,7 +272,7 @@ export function makeVariety(world, tokens, company) {
   const print = (...key) => Buffer.from(hex(64, ...key), 'hex').toString('base64').replace('=', '');
 
   return {
-    address, print, refuse, options, robots, home, release, commitOf, builtAt, stranger, among, TECH, belongs, ticket, ownerOf, patched, critical, asset, payment, note, account, news, payee, joined, years, article: (title, v, ...key) => bulletin(pick, title, v, ...key), PAID, usual, salary, earns, payslip, slips, slipDay, balance, townOf,
+    address, print, refuse, options, robots, home, release, commitOf, builtAt, stranger, among, TECH, belongs, ticket, ownerOf, patched, critical, asset, payment, note, account, news, payee, joined, years, article: (title, v, ...key) => bulletin(pick, title, v, ...key), PAID, usual, salary, earns, payslip, slips, slipDay, balance, townOf, between, tongue: (label) => company.tongue(unit(label)),
     heads: (label) => heads(unit(label)), member: (label, n) => member(unit(label), n), one, isMail, fault, css, dress, gear, mail, crypt, size, bank, 
     // Copies of one system have the same paths. Application servers are no copies, and
     // there are many of them: each has its own.
