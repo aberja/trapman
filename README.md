@@ -166,6 +166,8 @@ linked. A web proxy in front reorders headers, so every client then gets a simil
 - **Same operator.** Addresses that share a token, a cookie or a callback address are combined into one operator, with
   joint numbers in which a host counts once. A visitor that switches its VPN stays one visitor, as long as it takes
   something along. Likeness never combines: "behaves like" compares tools, techniques and guesses.
+- **What it cost them.** The estimated tokens in dollars, at $1 and at $5 a million, and the time they were kept busy.
+  Both are rough and rather too low: a model that reads its context again on every turn pays more.
 - **Learned over time.** Which hunt keeps visitors busy, techniques tried, which bait gets used and how fast, and what visitors look for
   that the maze lacks. Rebuilt from the log at each start; as JSON on `http://localhost:9091/api/learned`.
   By default the maze does not change itself: new bait is your decision.
@@ -497,8 +499,6 @@ The house rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 **Seeing more**
 
 - **Replay a run.** Press play and watch the map grow, then save it as an animated SVG like the one at the top.
-- **What did it cost them?** The dashboard already estimates the tokens. Turn them into hours and money, for a cheap
-  model and an expensive one.
 - **Two runs side by side.** Did the last change keep them longer, or did it scare them off?
 - **Many traps, one dashboard.** Read the logs of several servers and spot the same operator at more than one.
 - **Share what you learn.** Export techniques and traces as a file, for example STIX or CSV, for other defenders.

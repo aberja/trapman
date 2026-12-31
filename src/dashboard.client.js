@@ -14,6 +14,7 @@ const span = (ms) => {
   const s = Math.max(0, Math.round(ms / 1000));
   return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : s < 86400 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 86400)}d ${Math.floor((s % 86400) / 3600)}h`;
 };
+const money = (v) => (v > 0 && v < 0.01 ? 'under $0.01' : `$${v.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 const num = (v) => el('td', { className: 'n', textContent: v });
 const countries = new Intl.DisplayNames(['en'], { type: 'region' });
 const country = (o) => (o.country ? countries.of(o.country) : '-');
@@ -27,6 +28,7 @@ const clock = (ts) => new Date(ts).toLocaleTimeString('en-GB');
 function renderTiles(t, whole) {
   $('tiles').replaceChildren(...[
     [t.operators, t.operators < t.sessions ? `Operators, from ${t.sessions} addresses` : 'Operators'], [t.hooked, 'Operators who used a bait'], [t.depth, 'Deepest level reached', whole.depth], [t.hosts.toLocaleString('en'), 'Hosts visited', whole.hosts], [compact.format(t.requests), 'Requests'], [range(t.tokens), 'Est. tokens burned'],
+    [t.cost.map(money).join(' to '), 'Est. cost to them, cheap to expensive model'], [span(t.busy), 'Time kept busy, all addresses'],
   ].map(([v, label, all]) => el('div', { className: 'tile' }, el('b', { textContent: v }), el('span', { textContent: label }),
     all !== undefined && run !== 'all' && runs.length > 1 ? el('span', { className: 'whole', textContent: `${all.toLocaleString('en')} in all runs` }) : null)));
 }
