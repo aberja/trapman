@@ -4,6 +4,8 @@
 // two ways lead on from them to the next six. Names are numbered, db-gdn-03, and every
 // list of a host keeps coming back to the same few neighbours. The maze goes on through
 // new parts, not through ever more hosts in one.
+import { TURKISH } from './letters.tr.js';
+
 export const HOME = [['gdn', 'Gdansk'], ['ham', 'Hamburg'], ['rtm', 'Rotterdam'], ['got', 'Gothenburg'], ['rix', 'Riga'], ['osl', 'Oslo']];
 const SERVICES = { api: 12, git: 3, ci: 4, store: 6, metrics: 3, config: 3, vault: 5, net: 1, idp: 2, mail: 2, pay: 3, vpn: 2, db: 14 };
 // Ordinary machines: applications answer a little, the rest only turns people away.
@@ -78,7 +80,7 @@ export function makeCompany(seed, THEME_KEYS, cities) {
   }
   const fresh = (n, role, want) => member(1 + int(UNITS, 'fresh', n), role, want, n);
   const region = (label, n) => name(partner(unit(label), int(7, 'region', label, n)), 'net', 0);
-  const sites = (label) => { const u = unit(label); return u ? [[code(u), pick(cities, 'at', u)]] : HOME; };
+  const sites = (label) => { const u = unit(label); return u ? [[code(u), pick(tongue(u)?.towns ?? cities, 'at', u)]] : HOME; };
   // Everything one part has, in a mixed order of its own.
   const lists = new Map();
   function machines(label) {
@@ -94,6 +96,8 @@ export function makeCompany(seed, THEME_KEYS, cities) {
   // The mail server that belongs to a host.
   const mail = (label) => { const u = unit(label); return u ? name(u, 'mail', 0) : 'mail'; };
   const place = (u) => (u ? code(u) : null);
+  // Some parts are in Turkey and write Turkish. The company itself writes English.
+  const tongue = (u) => (u && int(8, 'tongue', u) === 0 ? TURKISH : null);
   // Where the data of a kind of system is at home: the others of the same part are
   // copies of it, and say the same.
   const main = (label, role) => { const u = unit(label); return u ? name(u, role, 0) : { net: 'netbox', idp: 'sso' }[role] ?? role; };
@@ -104,5 +108,5 @@ export function makeCompany(seed, THEME_KEYS, cities) {
     for (let i = 0; i < 6; i++) if ((l = name(u, role, int(counts(u)[role], 'peer', label, role, ...key, i))) !== label) break;
     return l;
   }
-  return { parse, near, fresh, region, sites, machines, subject, mail, main, peer, unit, place, roles: Object.keys(ALL) };
+  return { parse, near, fresh, region, sites, machines, subject, mail, main, peer, unit, place, tongue, roles: Object.keys(ALL) };
 }
