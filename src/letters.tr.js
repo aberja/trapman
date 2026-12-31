@@ -11,7 +11,7 @@ const AFFAIRS = {
   access: list(`
 Hafta sonu vardiyası için erişim
 {town} ofisindeki hafta sonu vardiyası {sys} sistemine giremiyor. Yeni hesaplar çalışmadan eskileri kapatılmış.
-Eski hesapların pazartesiye kadar açılmasını istedim, {who} ilgileniyor. O vardiyada kaç kişi var?
+Eski hesapların pazartesiye kadar açık kalmasını istedim, {who} ilgileniyor. O vardiyada kaç kişi var?
 Üç kişi. İkisi sabahtan beri girebiliyor, üçüncüden hâlâ kimseye ulaşmayan bir kod isteniyor.
 Kod eski telefon numarasına gidiyor. Yenisini yazarsan beş dakikada hallederim.
 Numarayı kısa mesajla attım. {who} altıya kadar orada, deneyebilir.
@@ -28,7 +28,7 @@ Pazartesiden beri giriş yapamıyorum
 Bu bir betik olmalı. Kendi parolanı bir işin içine yazmış mıydın?
 Evet, geçen yıl {town} ofisindeki bir makineye. Hangisi olduğunu {who} biliyor.
 Kilidi açtım, işi de durdurdum. Bu hafta ona ayrı bir anahtar vereceğim.
-Şimdi giriyorum, teşekkürler. Bu sefer parolamı hiçbir yere yazmadım.
+Şimdi girebiliyorum, teşekkürler. Bu sefer parolamı hiçbir yere yazmadım.
 
 Yeni arkadaşın erişimi
 {town} ofisinde yeni başlayan arkadaş salıdan beri {sys} erişimi bekliyor. Form onaylı ama kimse üstüne almamış.
@@ -54,27 +54,27 @@ Limiti bugünlük yükselttim. Yarın eski hâline döndüğüne bakar mısın?
 
 Mutabakat bankayla tutmuyor
 {town} ofisinin mutabakatı geçen ayki kadar açık veriyor. {sys} bir faturayı iki kez sayıyor.
-Hangisi olduğunu biliyor musun? Geçen ay iki parça gelen bir dosyaydı.
+Hangisi olduğunu biliyor musun? Geçen ay iki parça hâlinde gelen bir dosyaydı.
 Buldum, {who} yardım etti. Zaman aşımından sonra dosya yeniden gönderilmiş, bunu denetleyen bir şey de yok.
 O zaman farkı şimdilik elle işliyorum. Dosya adına bir denetim eklememiz gerek.
 Denetim dünden beri devrede. Gelecek ay elle kayda gerek kalmaz.
 
 Aynı faturaya iki ödeme
-{town} ofisindeki bir tedarikçiye aynı fatura için iki kez ödeme gitmiş. İlkini {sys} göndermiş, ikincisi elle girilmiş.
+{town} ofisinin bir tedarikçisine aynı fatura için iki kez ödeme gitmiş. İlkini {sys} göndermiş, ikincisi elle girilmiş.
 İkincisini kim girdi? O tedarikçiye elle ödeme yapılamaması gerekiyordu.
 Sistemin çalışmadığı gün {who} girmiş. Parayı iade edecekler ama nedenini anlatan bir yazı istiyorlar.
 Yazı imzalandı, gönderdim. Para gelince haber verir misin?
 Bu sabah geldi, eksiksiz.
 
-Banka saatini değiştirdi
+Banka son işlem saatini değiştirdi
 Banka son işlem saatini öne almış. {sys} üçten sonra ne gönderirse ertesi güne kalıyor.
-Ne zamandan beri? {town} ofisinden iki müşteri parasını sordu bile.
-Ayın birinden beri. Yazı izindeyken {who} adına gelmiş.
-Çalışma saatini değiştirene kadar bankadan istisna istedim. Perşembeye kadar dönecekler.
+Ne zamandan beri? {town} ofisinin iki müşterisi parasını sordu bile.
+Ayın birinden beri. Yazı, {who} izindeyken gelmiş.
+İşin başlama saatini değiştirene kadar bankadan istisna istedim. Perşembeye kadar dönecekler.
 Olmaz dediler. Artık iki buçukta değil birde başlatıyoruz.
 
 Tedarikçinin yeni hesap numarası
-{town} ofisindeki bir tedarikçi son faturaya yeni bir hesap numarası yazmış. Gerçek mi acaba?
+{town} ofisinin bir tedarikçisi son faturaya yeni bir hesap numarası yazmış. Gerçek mi acaba?
 Biri onları aramadan hiçbir şey değiştirmeyin. Faturadaki numarayı değil, {sys} kaydındaki numarayı arayın.
 Aradık, {who} konuştu. Gerçekten banka değiştirmişler.
 O zaman yazılı olarak da isteyelim, sonra iki kişi birlikte gireriz.
@@ -100,7 +100,7 @@ Deneme geçti, cihaz kasada.
 Taşınma haftasında teslim edilmişti. Kasada, mühürlü zarfta olmalı.
 Gidip baktım. Zarf kasada, mühür de sağlam.
 İyi, demek ki yalnızca kayıttaki ad yanlış. Düzelttireceğim.
-Artık doğru. Yanına baktığım günün tarihini de yazdım.
+Artık doğru. Baktığım günün tarihini de yanına yazdım.
 
 Cüzdan limiti
 Sıcak cüzdanın limiti kampanya için yükseltilmiş ve geri alınmamış. {sys} hâlâ yüksek limiti gösteriyor.
@@ -112,7 +112,7 @@ Yazısı klasörde. Limit ayın birinde düşüyor.
 Pay değişimi
 İkinci pay perşembe günü değişti, yani {sys} üzerindeki kopya eski. Lütfen kullanmayın, yalnızca kaydı kilitliyor.
 Anlaşıldı. Yenisi doğrulandı mı?
-Evet, {town} ofisinden {who} doğruladı. Eski kopyanın silinmesi kaldı.
+Evet, {who} doğruladı. Eski kopyanın silinmesi kaldı.
 Sildim. Ona bağlı başka bir şey kalmış mı, bakar mısın?
 Kalmamış. Değişim tamam.
 `),
@@ -146,11 +146,11 @@ Varsayılanı değiştirdim, artık her seferinde soruyor.
 Böylesi daha iyi. İki sözleşme de imzalandı.
 
 Prim listesi
-{town} ofisinin prim listesinde iki ad iki kez geçiyor. {sys} sistemine girmeden bakar mısın?
+{town} ofisinin prim listesinde iki ad iki kez geçiyor. {sys} sistemine girilmeden önce bakar mısın?
 Gördüm. Birinde gerçekten aynı adı taşıyan iki kişi var.
 Ya diğeri? Hata olduğunu düşünüyoruz, {who} aynı fikirde.
 Evet, hata. İkinci satırı çıkardım, sicil numaralarını da ekledim.
-Toplam da tutuyor şimdi. Maaş hesabına iletiyorum.
+Toplam da tutuyor şimdi. Bordroya iletiyorum.
 `),
   systems: list(`
 Sertifikanın süresi doluyor
@@ -232,17 +232,18 @@ const more = (pick, ...key) => {
   return p([
     () => `${p(['Dün', 'Bu sabah', 'Geçen hafta', 'Az önce'], 1)} bunu {who} ile konuştum.`, () => `Kaydı OPS-{ticket}${p(['', ', lazım olursa', '. Cevabını oraya da yazarsan sevinirim', '. {who} takip ediyor'], 1)}.`,
     () => `${p(['Salı', 'Çarşamba', 'Perşembe'], 2)} gününden itibaren ${p(['yokum', 'eğitimdeyim', '{town} ofisindeyim', 'geç vardiyadayım'], 1)}, ${p(['yazarsan görürüm', 'öncesinde ararsan iyi olur', 'o sırada {who} yardımcı olur'], 3)}.`, () => `${p(['Anlaşılmayan bir şey olursa', 'Daha kolaysa', 'Fazlası gerekirse'], 1)} ${p(['ara beni', 'yanına uğrarım', 'öğlen konuşuruz', '{who} anlatabilir'], 2)}.`,
-    () => p(['Geç cevap verdiğim için kusura bakma.', 'Kısa yazıyorum, iki toplantı arasındayım.', 'Bilgi için {who} ekte.', 'Umarım haftan iyi geçiyordur.', '{who} selam söylüyor.'], 1),
+    () => p(['Geç cevap verdiğim için kusura bakma.', 'Kısa yazıyorum, iki toplantı arasındayım.', '{who} kopyada, bilgisi olsun.', 'Umarım haftan iyi geçiyordur.', '{who} selam söylüyor.'], 1),
   ], 0)();
 };
 
 export const TURKISH = {
   locale: 'tr', AFFAIRS, more, reply: 'Ynt: ', word: 'fatura',
   hi: ['Merhaba,', 'Merhaba {first},', 'Günaydın,', '{first} merhaba,', 'Selam,', 'Selam {first},', 'İyi günler,'], bye: ['Selamlar,', 'Teşekkürler,', 'İyi çalışmalar,', 'Kolay gelsin,', 'Saygılarımla,', 'Görüşmek üzere,'],
-  lead: ['Kendin de bakabilirsin: {url} , anahtar {token} .', 'Bunun için {url} adresinde {token} kullanıyorum, yalnızca okuyor.', 'Veriler şurada: {host} . Seninki çalışana kadar bunu kullan: {token} .', 'Kontrol için: {url} , erişim {token} . Lütfen kimseyle paylaşma.', 'Hepsi {url} adresinde. Bendeki erişim {token} , bakmak için yeterli.'],
+  lead: ['Kendin de bakabilirsin: {url} , anahtar {token} .', 'Bunun için {url} adresinde {token} kullanıyorum, yalnızca okuma yetkisi var.', 'Veriler şurada: {host} . Seninki çalışana kadar bunu kullan: {token} .', 'Kontrol için: {url} , erişim {token} . Lütfen kimseyle paylaşma.', 'Hepsi {url} adresinde. Bendeki erişim {token} , bakmak için yeterli.'],
   nolead: ['Devamı {back} tarihli mesajımda.', 'Ayrıntıları {back} günü yazmıştım.', 'Değişiklikten önce, {back} günü yazdığım mesaja da bak.', '', '', '', ''],
   towns: ['İstanbul', 'İzmir', 'Mersin', 'Samsun', 'Trabzon', 'Bursa', 'Kocaeli', 'Tekirdağ', 'Antalya', 'Çanakkale', 'Bandırma', 'İskenderun'],
+  // Names that together make somebody well known are left out, such as Şimşek and Koç.
   first: words(`Ayşe Fatma Emine Hatice Zeynep Elif Merve Esra Büşra Özge Seda Gül Derya Pınar Selin Ebru Burcu Gamze Tuğba Aslı Ceren Deniz Ece Gizem İrem Melis Nazlı Sevgi Şule Yasemin
-    Mehmet Mustafa Ahmet Ali Hüseyin Hasan İbrahim Murat Ömer Yusuf Emre Burak Cem Can Kerem Onur Serkan Tolga Uğur Volkan Barış Çağlar Erdem Fatih Gökhan Halil Kaan Levent Okan Selçuk Sinan Umut Yiğit Kemal Orhan Nihat`),
-  last: words(`Yılmaz Kaya Demir Çelik Şahin Yıldız Yıldırım Öztürk Aydın Özdemir Arslan Doğan Kılıç Aslan Çetin Kara Koç Kurt Özkan Şimşek Polat Korkmaz Çakır Erdoğan Acar Güneş Aksoy Bulut Güler Tekin Keskin Turan Avcı Işık Uçar Sarı Bozkurt Ateş Yavuz Duman Aktaş Taş Köse Yalçın Güven Ünal Sönmez Tunç Toprak Karaca Bayram Ergin Uysal Dinç Akın Ekinci Balcı Özer Altun Coşkun`),
+    Mehmet Mustafa Ali Hüseyin Hasan İbrahim Murat Emre Can Kerem Onur Tolga Uğur Volkan Barış Çağlar Erdem Fatih Halil Kaan Levent Okan Selçuk Umut Yiğit Kemal Orhan Nihat`),
+  last: words(`Yılmaz Kaya Demir Yıldız Öztürk Arslan Çetin Kara Kurt Özkan Korkmaz Acar Güler Tekin Keskin Avcı Işık Uçar Sarı Bozkurt Ateş Yavuz Duman Aktaş Taş Köse Güven Ünal Tunç Toprak Bayram Ergin Dinç Ekinci Balcı Özer Altun Coşkun`),
 };
