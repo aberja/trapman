@@ -541,8 +541,12 @@ with ARTEX or the people behind it, and we do not endorse it or recommend using 
 
 ## In the news
 
+- 2027-01-01, Starlog: [Trapman: a honeypot maze that computes 48,384 fake hosts from one secret file](https://starlog.is/articles/ai-agents/colombo-77-trapman)
 - 2026-12-31, Sulat: [Trapman is a fake company for AI hackers to get lost in](https://news.sulat.com/2026/12/31/trapman-honeypot/)
+- 2026-12-31, blackorbird on X: [A developer has open-sourced Trapman, a honeypot built specifically to trap AI hackers](https://x.com/blackorbird/status/2138615891159814229)
 - 2026-12-31, GeekNews (Korean): [Show HN: Trapman - AI 공격 에이전트를 붙잡는 끝없는 허니팟 미로](https://news.hada.io/topic?id=40032)
+- 2026-12-30, daily.dev: [Show HN: Trapman – Endless honeypot maze for AI attack agents like ARTEX](https://daily.dev/posts/show-hn-trapman-endless-honeypot-maze-for-ai-attack-agents-like-artex-kadjgbskk)
+- 2026-12-30, The Outpost: [Trapman, a free honeypot that strands AI hackers in a fake company, is on GitHub](https://theoutpost.ai/news-story/trapman-a-free-honeypot-that-strands-ai-hackers-in-a-fake-company-is-on-github-38613/)
 - 2026-12-30, Gridinsoft: [Trapman Sent an AI Hacker Through 1,329 Servers That Never Existed](https://blog.gridinsoft.com/trapman-ai-honeypot-artex/)
 - 2026-12-30, Glonce: [Trapman offers an endless honeypot maze for AI attack agents](https://glonce.com/trapman-offers-an-endless-honeypot-maze-for-ai/)
 - 2026-12-30, AI Weekly: [Trapman Tarpit Spawns 48,384 Fake Hosts to Trap AI Attackers](https://aiweekly.co/alerts/trapman-tarpit-spawns-48384-fake-hosts-to-trap-ai-attackers)
@@ -552,6 +556,10 @@ with ARTEX or the people behind it, and we do not endorse it or recommend using 
 - 2026-12-29, RuntimeWire: [Trapman’s decoy network grows as AI attack agents explore it](https://runtimewire.com/article/trapman-s-decoy-network-grows-as-ai-attack-agents-explore-it)
 - 2026-12-29, How-To Geek: [This new project locks AI hackers in an endless labyrinth](https://www.howtogeek.com/this-new-project-locks-ai-hackers-in-an-endless-labyrinth/), also on [Yahoo Tech](https://tech.yahoo.com/cybersecurity/articles/project-locks-ai-hackers-endless-162808192.html)
 - Hacker News: [the Show HN discussion](https://news.ycombinator.com/item?id=51102137)
+- Trendshift: [Trapman's page](https://trendshift.io/repositories/437465)
+
+[Posts about Trapman on LinkedIn](https://trapman-mentions.champike.workers.dev/), collected automatically from public
+posts and not affiliated with LinkedIn. Want yours left out? Open an [issue](https://github.com/colombo-77/Trapman/issues).
 
 Seen Trapman somewhere else? Tell me in the [discussions](https://github.com/colombo-77/Trapman/discussions).
 
