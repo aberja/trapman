@@ -139,9 +139,10 @@ const JWT = new RegExp(`${START}(eyJ[\\w-]{8,1000}\\.)([\\w-]{8,}(?:\\.[\\w-]*)?
 const TOKEN = '(?:token|api[_-]?key|access[_-]?key|private[_-]?key)', QUOTE = '(?:\\\\{0,3}["\']|%2[27]|\\\\u002[27])';
 const NAME = new RegExp(`(?<!\\/etc\\/|%2Fetc%2F)(?:(?:passw|passphrase|pwd|secret)[\\w-]{0,40}|(?<![A-Za-z])pass|(${TOKEN})[\\w-]{0,20})${QUOTE}?(?:[ \\t]{0,3}(?:=>|:(?!-)|=)|(?:%20|\\+)?%3[AD])(?:[ \\t]|%20|\\+){0,3}`, 'gi');
 const OPEN = new RegExp(QUOTE, 'iy'), VALUE = /(?:(?!%2[0267]|%0[AD]|\\["'nrtu])[^\s"'&,;<>]){1,4096}/iy, REST = /(?:[\w+/=.~-]|\\\/|%2[BF]|%3D)*/iy;
-// WIDE reads a value after `password: ` up to the next space, stopping before a
-// trailing run of commas or semicolons. A regex doing that checked the whole run
-// at every comma and became quadratic on a long run; this scan is linear.
+// Where a value after `password: ` ends: at a space, a double quote or an escape like \n,
+// before commas or semicolons that end the word, or after 4096 characters. -1 if there is
+// none, or a tag. Each run of commas or semicolons is read once: the regex used before
+// read it again at every character.
 function wideEnd(s, from) {
   if (/^<[a-z!/?]/i.test(s.slice(from, from + 2))) return -1;
   const limit = Math.min(s.length, from + 4096);
