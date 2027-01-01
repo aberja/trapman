@@ -16,12 +16,11 @@ import { request } from '../scripts/client.js';
 
 test('an address that keeps asking keeps its place in the rate limit', async () => {
   const w = makeWorld(makeSeed('review-lru-secret-review-lru-secret'), loadConfig({ TRAP_COMPACT: '1', TRAP_PROFILE: 'payments' }));
-  // 0.1 a second is the slowest refill there is: 20000 requests take about ten
-  // seconds, so one second's worth of refill is one more request at most.
-  const cfg = loadConfig({ TRAP_COMPACT: '1', TRAP_PROFILE: 'payments', TRAP_PORT: '0', DASH_PORT: '0', TRAP_DELAY_MS: '0', TRAP_RATE: '0.1', TRAP_BURST: '2', TRAP_TRUST_PROXY: '1' });
+  // No refill at all: with one, a token would be ready after some seconds, whatever the map does.
+  const cfg = loadConfig({ TRAP_COMPACT: '1', TRAP_PROFILE: 'payments', TRAP_PORT: '0', DASH_PORT: '0', TRAP_DELAY_MS: '0', TRAP_BURST: '2', TRAP_TRUST_PROXY: '1' });
   const tele = new Telemetry({ dir: null, maxLogBytes: 1e9, origins: new Origins() });
   const adapt = new Adapt({ world: w, on: false });
-  const srv = createTrap({ cfg, world: w, handle: makeServices(w, adapt), telemetry: tele, capture: null, adapt, firewall: new Firewall({ world: w, on: false }) });
+  const srv = createTrap({ cfg: { ...cfg, rate: 0 }, world: w, handle: makeServices(w, adapt), telemetry: tele, capture: null, adapt, firewall: new Firewall({ world: w, on: false }) });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const port = srv.address().port;
   const get = (ip) => request(`http://${w.base}:${port}/`, { port, headers: { 'x-forwarded-for': ip } });
@@ -34,8 +33,6 @@ test('an address that keeps asking keeps its place in the rate limit', async () 
 
     // 20000 other addresses fill the map past its cap, which is 20000. The first
     // address keeps asking every 500 keys, so its bucket is never the oldest one.
-    // That refresh is also what keeps this test steady: the slowest refill is 0.1 a
-    // second, so the last probe would have to be ten seconds stale to get a token.
     for (let i = 0; i < 20000; i++) {
       await get(`10.${100 + (i >> 16)}.${(i >> 8) & 255}.${i & 255}`);
       if (i % 500 === 0) await get('10.50.0.1');

@@ -16,11 +16,9 @@ export class Firewall {
     // The same again at the same host does not get through either.
     if (this.world.vary && v && ts < v.rest && v.label === label && techniques.some((t) => v.kinds.has(t))) return true;
     if ((v && ts < v.rest) || !techniques.some((t) => ATTACKS.has(t))) return false;
-    // Only a visitor the map does not know yet makes room for itself, so a blocked
-    // address cannot empty its own record by flooding the map with others. One that
-    // is blocked again moves to the newest end, where the cap reaches last. Requests
-    // during a block that is already in force return above without moving it, and
-    // 5000 new addresses can still reach any record: this is a preference, not a lock.
+    // Only a visitor the map does not know yet makes room for itself. One that is blocked
+    // again moves to the newest end, where the cap reaches last. 5000 new addresses can
+    // still push out any record.
     if (!v && this.visitors.size >= MAX_VISITORS) this.visitors.delete(this.visitors.keys().next().value);
     const until = ts + BLOCK + this.world.int(BLOCK, 'block', sid, ts);
     this.visitors.delete(sid);
