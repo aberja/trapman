@@ -488,7 +488,8 @@ test('ID walking counts only a consecutive run of record numbers', () => {
     [[6, 5, 4, 3, 2, 1], 2],
     [[1, 2, 200, 201, 400, 401, 600, 601], 0],
     [[1, 2, 3, 4, 5, 500, 700, 700, 900], 1],
-    [[1, 2, 3, 4, 5, 5, 6, 7, 8, 9], 2],
+    [[1, 2, 3, 4, 5, 5, 6, 7, 8, 9], 5],
+    [[1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6], 2],
   ];
   for (const [ids, expected] of cases) for (const query of [false, true]) {
     const telemetry = new Telemetry({ dir: null, maxLogBytes: 0, origins: new Origins() });
