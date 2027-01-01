@@ -233,7 +233,8 @@ class Stats {
     const m = /^(.*?)(\d{1,9})(-\d)?$/.exec(ev.path);
     const now = ev.id !== undefined ? [`${ev.host}${ev.path}?`, ev.id] : m ? [`${ev.host}${m[1]}`, Number(m[2])] : null;
     if (now) {
-      if (s.lastId && s.lastId[0] === now[0] && Math.abs(now[1] - s.lastId[1]) === 1) s.walk++; else if (!s.lastId || s.lastId[0] !== now[0]) s.walk = 0;
+      if (s.lastId && s.lastId[0] === now[0] && Math.abs(now[1] - s.lastId[1]) === 1) s.walk++;
+      else s.walk = 0;
       s.lastId = now;
       if (s.walk >= 4) found.push('ID walking');
     }
